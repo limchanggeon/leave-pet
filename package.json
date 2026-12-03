@@ -12,7 +12,7 @@
     "test": "vitest run",
     "pc": "vite build && electron .",
     "dist:mac": "vite build && electron-builder --mac dmg",
-    "dist:win": "vite build && electron-builder --win portable",
+    "dist:win": "vite build && electron-builder --win portable --x64",
     "android": "vite build && cap sync android"
   },
   "build": {
@@ -29,14 +29,24 @@
       "category": "public.app-category.productivity"
     },
     "win": {
-      "target": "portable"
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
     }
   },
   "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

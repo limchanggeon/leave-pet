@@ -47,8 +47,7 @@ button:disabled { cursor: default; opacity: 0.4; }
 .pet__bubble::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: #fff; }
 .pet__bubble.is-overtime { background: #ff6b5a; color: #fff; }
 .pet__bubble.is-overtime::after { border-top-color: #ff6b5a; }
-.pet__body { position: relative; width: 104px; transform-origin: 50% 100%; animation: bob 0.45s ease-in-out infinite alternate; }
-@keyframes bob { from { translate: 0 0; scale: 1.03 0.97; } to { translate: 0 -4px; scale: 0.98 1.03; } }
+.pet__body { position: relative; width: 104px; transform-origin: 50% 100%; }
 
 /* 손길 반응: 콕 누르기, 들어 올리기, 착지 */
 .pet { touch-action: none; }
@@ -67,6 +66,7 @@ button:disabled { cursor: default; opacity: 0.4; }
 @media (prefers-reduced-motion: reduce) { .pet.is-poke .pet__body, .pet.is-held .pet__body, .pet.is-land .pet__body, .pet__heart { animation: none; } }
 
 /* 캐릭터 그림과 머리 위 상태 표시 */
+.pet__face { position: relative; }
 .pet__body img { display: block; width: 100%; height: auto; pointer-events: none; -webkit-user-drag: none; }
 .pet__fx { position: absolute; top: -6px; right: 2px; pointer-events: none; animation: fx 1.6s ease-in-out infinite alternate; }
 .pet__body.is-left .pet__fx { right: auto; left: 2px; }
@@ -76,3 +76,34 @@ button:disabled { cursor: default; opacity: 0.4; }
 .pet__fx.is-spark { font-size: 16px; color: #ffcf4a; }
 @keyframes fx { from { translate: 0 0; opacity: 0.85; } to { translate: 0 -4px; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pet__body, .pet__fx { animation: none; } }
+
+/* 걷기: 통통한 몸이 좌우로 뒤뚱 */
+.pet.is-walking .pet__body { animation: waddle 0.42s ease-in-out infinite alternate; }
+@keyframes waddle { from { rotate: -5deg; translate: 0 0; } to { rotate: 5deg; translate: 0 -3px; } }
+/* 쉬기: 숨 쉬듯 천천히 */
+.pet.is-idle .pet__body { animation: breathe 2.6s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { scale: 1 1; } 50% { scale: 1.025 0.975; } }
+/* 쉬는 동안 가끔: 콩 뛰기, 기지개, 두리번 */
+.pet.act-hop .pet__body { animation: hop 0.8s cubic-bezier(.3,.7,.4,1) both; }
+.pet.act-stretch .pet__body { animation: stretch 1.4s ease-in-out both; }
+.pet.act-look .pet__face { animation: look 1.3s steps(1) both; }
+@keyframes hop { 0% { translate: 0 0; scale: 1 1; } 20% { scale: 1.1 0.88; } 50% { translate: 0 -22px; scale: 0.95 1.07; } 80% { translate: 0 0; scale: 1.08 0.92; } 100% { scale: 1 1; } }
+@keyframes stretch { 0%, 100% { scale: 1 1; } 35%, 70% { scale: 1.15 0.86; } }
+@keyframes look { 0%, 70% { scale: -1 1; } 35%, 100% { scale: 1 1; } }
+/* 눈 깜빡임: 얼굴색 눈꺼풀이 잠깐 덮고, 감은 눈 선을 긋는다 */
+.pet__lid { position: absolute; translate: -50% -50%; border-radius: 50%; border-bottom: 2px solid #7a5546; opacity: 0; animation: blink 4.2s infinite; }
+.pet__lid + .pet__lid { animation-delay: 0.02s; }
+.pet__lid.is-sleepy { opacity: 1; animation: none; clip-path: inset(0 0 45% 0); border-bottom: 0; }
+@keyframes blink { 0%, 93%, 100% { opacity: 0; } 95%, 98% { opacity: 1; } }
+
+/* 캐릭터 고르기 */
+.chars { display: flex; gap: 10px; flex-wrap: wrap; }
+.chars__item { width: 112px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px; border: 2px solid transparent; border-radius: 16px; background: var(--blue-soft); color: var(--ink); font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.chars__item img { width: 64px; height: 56px; object-fit: contain; }
+.chars__item.is-on { border-color: var(--blue); background: #fff; }
+.chars__add { background: #f6f4fb; }
+.chars__add input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.chars__plus { width: 64px; height: 56px; display: grid; place-items: center; font-size: 28px; color: var(--soft); }
+.chars__add:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
+.hint.is-error { color: #e2556b; }
+@media (prefers-reduced-motion: reduce) { .pet .pet__body, .pet .pet__face, .pet__lid { animation: none !important; } }

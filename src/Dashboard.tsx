@@ -1,9 +1,13 @@
 import { average, dayKey, fmt, leftText, LEARN_DAYS, minuteOf, parse, status } from './core'
 import { useData } from './store'
 import { Character } from './Character'
+import { BUILTIN, CUSTOM_ID, lookOf, shrinkImage } from './characters'
+import { useState } from 'react'
 
 export function Dashboard() {
   const { data, now, update } = useData()
+  const [pickError, setPickError] = useState<string | null>(null)
+  const look = lookOf(data)
   const { schedule, recs } = data
   const s = status(schedule, recs, now)
   const key = dayKey(now)
@@ -27,7 +31,7 @@ export function Dashboard() {
   return (
     <main className="dash">
       <header className="dash__head">
-        <Character dir={1} phase={s.phase} />
+        <Character dir={1} phase={s.phase} look={lookOf(data)} />
         <h1>퇴근펫</h1>
         <p className="dash__date">{now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</p>
       </header>
@@ -61,6 +65,45 @@ export function Dashboard() {
           </label>
         </div>
         <p className="hint">기록이 {LEARN_DAYS}일 이상 쌓이면 최근 평균 퇴근 시각을 기준으로 남은 시간을 알려줘요.</p>
+      </section>
+
+      <section className="panel">
+        <h2>캐릭터</h2>
+        <div className="chars">
+          {BUILTIN.map((l) => (
+            <button key={l.id} type="button" className={`chars__item${look.id === l.id ? ' is-on' : ''}`} onClick={() => update({ ...data, character: l.id })}>
+              <img src={l.src} alt="" />
+              <span>{l.name}</span>
+            </button>
+          ))}
+          {data.customSrc && (
+            <button type="button" className={`chars__item${look.id === CUSTOM_ID ? ' is-on' : ''}`} onClick={() => update({ ...data, character: CUSTOM_ID })}>
+              <img src={data.customSrc} alt="" />
+              <span>내 그림</span>
+            </button>
+          )}
+          <label className="chars__item chars__add">
+            <input
+              type="file"
+              accept="image/*"
+              onChange={async (e) => {
+                const f = e.target.files?.[0]
+                e.target.value = ''
+                if (!f) return
+                try {
+                  const src = await shrinkImage(f)
+                  setPickError(update({ ...data, character: CUSTOM_ID, customSrc: src }) ? null : '그림이 너무 커서 저장하지 못했어요')
+                } catch (err) {
+                  setPickError(err instanceof Error ? err.message : '그림을 읽지 못했어요')
+                }
+              }}
+            />
+            <span className="chars__plus">+</span>
+            <span>내 그림 올리기</span>
+          </label>
+        </div>
+        <p className="hint">배경이 투명한 PNG가 가장 예뻐요. 오른쪽을 보는 그림이면 걷는 방향에 맞춰 뒤집혀요.</p>
+        {pickError && <p className="hint is-error">{pickError}</p>}
       </section>
 
       <section className="panel">

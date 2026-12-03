@@ -10,6 +10,9 @@ const KEY = 'leavepet:v1'
 export interface Data {
   schedule: Schedule
   recs: Rec[]
+  /** 고른 캐릭터 id (characters.ts). 'custom' 이면 customSrc 그림 */
+  character?: string
+  customSrc?: string
 }
 
 const DEFAULT: Data = { schedule: { in: 9 * 60, out: 18 * 60 }, recs: [] }
@@ -23,7 +26,15 @@ export function load(): Data {
   }
 }
 
-export const save = (d: Data) => localStorage.setItem(KEY, JSON.stringify(d))
+/** 저장. 저장소가 가득 차면(큰 그림) false — 화면이 알려준다 */
+export function save(d: Data): boolean {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(d))
+    return true
+  } catch {
+    return false
+  }
+}
 
 /** 저장된 값과 1초마다 바뀌는 지금 시각 */
 export function useData() {
@@ -39,8 +50,9 @@ export function useData() {
     }
   }, [])
   const update = (d: Data) => {
-    save(d)
+    if (!save(d)) return false
     setData(d)
+    return true
   }
   return { data, now, update }
 }

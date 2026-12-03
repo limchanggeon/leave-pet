@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { bubble, status } from './core'
 import { useData } from './store'
 import { Character, type Mood } from './Character'
+import { lookOf } from './characters'
 
 declare global {
   interface Window {
     pet?: {
       onDir: (cb: (dir: 1 | -1) => void) => void
       onLanded: (cb: () => void) => void
+      onWalk: (cb: (walking: boolean) => void) => void
       drag: (dx: number, dy: number) => void
       drop: () => void
       openDashboard: () => void
@@ -16,6 +18,9 @@ declare global {
 }
 
 const POKE_LINES = ['간지러워!', '퇴근하고 싶다…', '일하는 중이야', '쓰담쓰담 좋아', '오늘도 화이팅!']
+/** 쉬는 동안 가끔 하는 동작 */
+const ACTS = ['hop', 'stretch', 'look'] as const
+type Act = (typeof ACTS)[number]
 
 /**
  * 화면을 돌아다니는 펫. 창을 움직이는 일은 Electron 메인 프로세스가 하고, 여기선 그리기와 손길만 받는다.
@@ -26,16 +31,34 @@ export function Pet() {
   const [dir, setDir] = useState<1 | -1>(1)
   const [mood, setMood] = useState<Mood>(null)
   const [line, setLine] = useState<string | null>(null)
+  // 브라우저·폰에는 걷는 창이 없으니 쉬는 상태로 시작한다
+  const [walking, setWalking] = useState(false)
+  const [act, setAct] = useState<Act | null>(null)
   const press = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const timer = useRef<number>(0)
 
   useEffect(() => {
     window.pet?.onDir(setDir)
+    window.pet?.onWalk(setWalking)
     window.pet?.onLanded(() => {
       setMood('land')
       settle(450)
     })
   }, [])
+
+  // 쉬는 동안 6~12초마다 동작 하나. 걷거나 손에 잡혀 있을 땐 하지 않는다
+  useEffect(() => {
+    if (walking || mood) return
+    let t = 0
+    const next = () => {
+      t = window.setTimeout(() => {
+        setAct(ACTS[Math.floor(Math.random() * ACTS.length)])
+        t = window.setTimeout(() => (setAct(null), next()), 1400)
+      }, 6000 + Math.random() * 6000)
+    }
+    next()
+    return () => (clearTimeout(t), setAct(null))
+  }, [walking, mood])
 
   const settle = (ms: number) => {
     clearTimeout(timer.current)
@@ -82,10 +105,11 @@ export function Pet() {
   }
 
   const s = status(data.schedule, data.recs, now)
+  const motion = mood ? ` is-${mood}` : walking ? ' is-walking' : ` is-idle${act ? ` act-${act}` : ''}`
 
   return (
     <div
-      className={`pet${mood ? ` is-${mood}` : ''}`}
+      className={`pet${motion}`}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
@@ -95,7 +119,7 @@ export function Pet() {
       <div className={`pet__bubble is-${line ? 'chat' : s.phase}`}>{line ?? bubble(s)}</div>
       <div className="pet__stage">
         {mood === 'poke' && <span className="pet__heart" aria-hidden="true">♥</span>}
-        <Character dir={dir} phase={s.phase} mood={mood} />
+        <Character dir={dir} phase={s.phase} mood={mood} look={lookOf(data)} />
       </div>
     </div>
   )

@@ -42,21 +42,29 @@ function wander() {
   let target = null
   let restUntil = 0
   let dir = 1
+  let walking = false
+  const setWalking = (w) => {
+    if (w === walking) return
+    walking = w
+    pet.webContents.send('pet:walk', w)
+  }
   setInterval(() => {
     if (!pet || pet.isDestroyed()) return
     const area = screen.getDisplayMatching(pet.getBounds()).workArea
     const [x] = pet.getPosition()
     const y = area.y + area.height - PET_H
     const now = Date.now()
-    if (held || falling) return (restUntil = now + 1500)
-    if (now < restUntil) return
+    if (held || falling) return setWalking(false), (restUntil = now + 1500)
+    if (now < restUntil) return setWalking(false)
     if (target === null) target = area.x + Math.random() * (area.width - PET_W)
     const step = Math.sign(target - x) * 2
     if (Math.abs(target - x) <= 2) {
       target = null
-      restUntil = now + 2000 + Math.random() * 6000
-      return
+      // 한 번 쉬면 넉넉히 쉰다 — 쉬는 동안 기지개·콩 뛰기 같은 동작을 보여줄 틈
+      restUntil = now + 4000 + Math.random() * 9000
+      return setWalking(false)
     }
+    setWalking(true)
     if (Math.sign(step) !== dir) {
       dir = Math.sign(step)
       pet.webContents.send('pet:dir', dir)

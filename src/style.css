@@ -107,3 +107,15 @@ button:disabled { cursor: default; opacity: 0.4; }
 .chars__add:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
 .hint.is-error { color: #e2556b; }
 @media (prefers-reduced-motion: reduce) { .pet .pet__body, .pet .pet__face, .pet__lid { animation: none !important; } }
+
+/* 코드로 그린 캐릭터(말랑 고양이): 발 번갈아 딛기, 눈 깜빡임, 들리면 버둥 */
+.pet__svg { display: block; width: 100%; height: auto; overflow: visible; }
+.pet.is-walking .pet__leg { transform-box: fill-box; animation: step 0.21s ease-in-out infinite alternate; }
+.pet.is-walking .pet__leg.l2 { animation-delay: 0.21s; }
+.pet.is-held .pet__leg { transform-box: fill-box; animation: kick 0.12s ease-in-out infinite alternate; }
+.pet__eyes { transform-box: fill-box; transform-origin: center; animation: blinkSvg 4.5s infinite; }
+@keyframes step { from { translate: 0 0; } to { translate: 0 -3px; } }
+@keyframes kick { from { translate: 0 0; } to { translate: 0 4px; } }
+@keyframes blinkSvg { 0%, 94%, 100% { scale: 1 1; } 97% { scale: 1 0.1; } }
+.chars__item .pet__svg { width: 64px; height: 56px; }
+@media (prefers-reduced-motion: reduce) { .pet__leg, .pet__eyes { animation: none !important; } }

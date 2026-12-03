@@ -10,13 +10,13 @@ export type Mood = 'poke' | 'held' | 'land' | null
  * 눈 위치를 아는 그림이면 눈꺼풀을 얹어 깜빡인다. 몸 전체 움직임은 style.css 의 pet__body 에 있다.
  */
 export function Character({ dir, phase, mood = null, look }: { dir: 1 | -1; phase: Phase; mood?: Mood; look: Look }) {
-  const fx = mood ? null : phase === 'before' ? 'zz' : phase === 'overtime' ? 'drop' : phase === 'done' ? 'spark' : null
+  const fx = mood || look.Svg ? null : phase === 'before' ? 'zz' : phase === 'overtime' ? 'drop' : phase === 'done' ? 'spark' : null
   // 퇴근하면 눈을 감고 웃는 듯 길게 감는다, 출근 전엔 졸려서 반쯤 감는다
   const lidMode = phase === 'before' ? ' is-sleepy' : ''
   return (
     <div className={`pet__body${dir === 1 ? '' : ' is-left'}`}>
       <div className="pet__face" style={{ transform: `scaleX(${dir})` }}>
-        <img src={look.src} alt="" draggable={false} />
+        {look.Svg ? <look.Svg phase={phase} mood={mood} /> : <img src={look.src} alt="" draggable={false} />}
         {look.eyes?.map((e, i) => (
           <span
             key={i}

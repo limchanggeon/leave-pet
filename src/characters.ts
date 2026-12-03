@@ -1,4 +1,8 @@
+import type { ComponentType } from 'react'
 import catImg from './assets/pet/idle.png'
+import type { Phase } from './core'
+import type { Mood } from './Character'
+import { MochiSvg } from './MochiSvg'
 import type { Data } from './store'
 
 /** 눈 위치(그림 크기 대비 %). 있으면 그 자리에 눈꺼풀을 얹어 깜빡이게 한다. */
@@ -12,7 +16,10 @@ export interface Eye {
 export interface Look {
   id: string
   name: string
-  src: string
+  /** 그림 파일. 코드로 그린 캐릭터(Svg)면 없다 */
+  src?: string
+  /** 코드로 그린 캐릭터: 상태·손길마다 표정이 바뀐다 */
+  Svg?: ComponentType<{ phase: Phase; mood?: Mood }>
   eyes?: Eye[]
   /** 눈꺼풀 색 = 얼굴 색 */
   lid?: string
@@ -30,6 +37,7 @@ export const BUILTIN: Look[] = [
     ],
     lid: '#FFF7E7',
   },
+  { id: 'mochi', name: '말랑 고양이', Svg: MochiSvg },
 ]
 
 export const CUSTOM_ID = 'custom'

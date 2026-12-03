@@ -72,7 +72,7 @@ export function Dashboard() {
         <div className="chars">
           {BUILTIN.map((l) => (
             <button key={l.id} type="button" className={`chars__item${look.id === l.id ? ' is-on' : ''}`} onClick={() => update({ ...data, character: l.id })}>
-              <img src={l.src} alt="" />
+              {l.Svg ? <l.Svg phase="working" /> : <img src={l.src} alt="" />}
               <span>{l.name}</span>
             </button>
           ))}

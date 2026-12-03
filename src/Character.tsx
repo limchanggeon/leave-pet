@@ -1,18 +1,75 @@
+import type { Phase } from './core'
+
+const LINE = '#4A3B35'
+const MILK = '#FFFDF8'
+const PINK = '#FFB5C0'
+const BLUE = '#7EB6FF'
+
 /**
- * 펫 캐릭터 그림. **임시 그림이다** — 캐릭터 디자인은 따로 정해서 이 파일만 바꾼다.
- * 걷는 애니메이션은 클래스(pet__body, pet__leg)에 걸려 있다(style.css).
+ * 펫 캐릭터: 사원증 건 찹쌀떡 고양이. 오른쪽을 보고, dir 로 좌우를 뒤집는다.
+ * 표정은 상태를 따른다 — 출근 전 졸린 눈, 근무 중 점 눈, 초과 근무 ㅠㅠ, 퇴근하면 웃는 눈.
+ * 움직임(말랑하게 튀기·발·눈 깜빡임)은 style.css 의 pet__* 클래스에 있다.
  */
-export function Character({ dir }: { dir: 1 | -1 }) {
+export function Character({ dir, phase }: { dir: 1 | -1; phase: Phase }) {
+  const stroke = { stroke: LINE, strokeWidth: 2.4, fill: 'none', strokeLinecap: 'round' as const }
+  const eyes =
+    phase === 'done' ? (
+      <g {...stroke}>
+        <path d="M66 59q4-5 8 0" />
+        <path d="M84 59q4-5 8 0" />
+      </g>
+    ) : phase === 'overtime' ? (
+      <g>
+        <g {...stroke}>
+          <path d="M65 59l8-3" />
+          <path d="M93 59l-8-3" />
+        </g>
+        <path d="M69 62q-1.5 5 0 7q1.5-2 0-7z" fill={BLUE} />
+        <path d="M89 62q-1.5 5 0 7q1.5-2 0-7z" fill={BLUE} />
+      </g>
+    ) : phase === 'before' ? (
+      <g {...stroke}>
+        <path d="M66 59h8" />
+        <path d="M84 59h8" />
+      </g>
+    ) : (
+      <g className="pet__eyes">
+        <circle cx="70" cy="58" r="3.6" fill={LINE} />
+        <circle cx="88" cy="58" r="3.6" fill={LINE} />
+        <circle cx="71.2" cy="56.8" r="1.2" fill="#fff" />
+        <circle cx="89.2" cy="56.8" r="1.2" fill="#fff" />
+      </g>
+    )
+
   return (
-    <svg className="pet__body" viewBox="0 0 64 56" style={{ transform: `scaleX(${dir})` }} aria-hidden="true">
-      <ellipse cx="32" cy="52" rx="18" ry="3" fill="rgba(0,0,0,.18)" />
-      <path d="M10 34c0-13 10-24 22-24s22 11 22 24c0 9-6 14-22 14S10 43 10 34z" fill="#FFB01F" />
-      <path d="M18 14l-4-9 9 5M46 14l4-9-9 5" fill="#FFB01F" />
-      <circle cx="38" cy="30" r="3.2" fill="#111820" />
-      <circle cx="48" cy="30" r="3.2" fill="#111820" />
-      <path d="M41 37q2.5 2 5 0" stroke="#111820" strokeWidth="2" fill="none" strokeLinecap="round" />
-      <rect className="pet__leg l1" x="20" y="44" width="5" height="7" rx="2.5" fill="#E89A0C" />
-      <rect className="pet__leg l2" x="38" y="44" width="5" height="7" rx="2.5" fill="#E89A0C" />
+    <svg className="pet__body" viewBox="0 0 120 110" style={{ transform: `scaleX(${dir})` }} aria-hidden="true">
+      <ellipse cx="60" cy="104" rx="34" ry="4" fill="rgba(0,0,0,.12)" />
+
+      {/* 발 */}
+      <ellipse className="pet__leg l1" cx="42" cy="99" rx="8" ry="5" fill={MILK} stroke={LINE} strokeWidth="2.2" />
+      <ellipse className="pet__leg l2" cx="76" cy="99" rx="8" ry="5" fill={MILK} stroke={LINE} strokeWidth="2.2" />
+
+      {/* 귀 */}
+      <path d="M30 40q-2-20 8-22q8 2 14 12" fill={MILK} stroke={LINE} strokeWidth="2.4" strokeLinejoin="round" />
+      <path d="M36 34q0-9 3-10q4 2 7 7" fill={PINK} />
+      <path d="M80 28q8-12 16-10q8 6 2 24" fill={MILK} stroke={LINE} strokeWidth="2.4" strokeLinejoin="round" />
+      <path d="M86 28q5-6 9-5q4 4 1 12" fill={PINK} />
+
+      {/* 찹쌀떡 몸 */}
+      <path d="M20 98C10 98 8 84 10 70C13 44 34 26 60 26S107 44 110 70C112 84 110 98 100 98Z" fill={MILK} stroke={LINE} strokeWidth="2.4" strokeLinejoin="round" />
+
+      {eyes}
+      <ellipse cx="64" cy="67" rx="5" ry="3" fill={PINK} opacity="0.8" />
+      <ellipse cx="95" cy="67" rx="5" ry="3" fill={PINK} opacity="0.8" />
+      <path d="M76 64q1.5 2.2 3 0q1.5 2.2 3 0" {...stroke} strokeWidth={2} />
+      {phase === 'done' && <path d="M104 36l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z" fill="#FFD25C" />}
+      {phase === 'before' && <text x="96" y="40" fontSize="11" fontWeight="700" fill={LINE}>z</text>}
+
+      {/* 사원증 */}
+      <path d="M64 74l10 12 10-12" stroke={BLUE} strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      <rect x="67" y="84" width="14" height="16" rx="2.5" fill="#fff" stroke={LINE} strokeWidth="2" />
+      <rect x="67" y="84" width="14" height="5" rx="2" fill={BLUE} />
+      <circle cx="74" cy="94" r="2.4" fill="#E6DCD3" />
     </svg>
   )
 }

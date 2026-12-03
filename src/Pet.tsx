@@ -19,7 +19,7 @@ export function Pet() {
   return (
     <div className="pet" onDoubleClick={() => window.pet?.openDashboard()} title="두 번 누르면 대시보드">
       <div className={`pet__bubble is-${s.phase}`}>{bubble(s)}</div>
-      <Character dir={dir} />
+      <Character dir={dir} phase={s.phase} />
     </div>
   )
 }

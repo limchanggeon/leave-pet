@@ -5,3 +5,4 @@ android/app/build/
 android/.gradle/
 *.log
 .DS_Store
+Gemini_Generated_Image_*

@@ -12,7 +12,7 @@ button:disabled { cursor: default; opacity: 0.4; }
 /* 대시보드 */
 .dash { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; padding-top: max(20px, env(safe-area-inset-top)); }
 .dash__head { display: flex; align-items: center; gap: 10px; }
-.dash__head .pet__body { width: 52px; height: 48px; animation: none; }
+.dash__head .pet__body { width: 54px; animation: none; }
 .dash__head h1 { margin: 0; font-size: 1.35rem; font-weight: 800; }
 .dash__date { margin: 0 0 0 auto; color: var(--soft); font-weight: 600; }
 .board { margin-top: 14px; padding: 24px; border-radius: 24px; background: var(--card); box-shadow: 0 12px 30px rgba(90, 110, 170, 0.14); }
@@ -47,13 +47,8 @@ button:disabled { cursor: default; opacity: 0.4; }
 .pet__bubble::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: #fff; }
 .pet__bubble.is-overtime { background: #ff6b5a; color: #fff; }
 .pet__bubble.is-overtime::after { border-top-color: #ff6b5a; }
-.pet__body { width: 100px; height: 92px; overflow: visible; transform-origin: 50% 100%; animation: bob 0.45s ease-in-out infinite alternate; }
-.pet__leg { transform-box: fill-box; transform-origin: center; animation: step 0.225s ease-in-out infinite alternate; }
-.pet__leg.l2 { animation-delay: 0.225s; }
-.pet__eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.5s infinite; }
+.pet__body { position: relative; width: 104px; transform-origin: 50% 100%; animation: bob 0.45s ease-in-out infinite alternate; }
 @keyframes bob { from { translate: 0 0; scale: 1.03 0.97; } to { translate: 0 -4px; scale: 0.98 1.03; } }
-@keyframes step { from { translate: 0 0; } to { translate: 0 -3px; } }
-@keyframes blink { 0%, 94%, 100% { scale: 1 1; } 97% { scale: 1 0.1; } }
 
 /* 손길 반응: 콕 누르기, 들어 올리기, 착지 */
 .pet { touch-action: none; }
@@ -63,12 +58,21 @@ button:disabled { cursor: default; opacity: 0.4; }
 .pet__bubble.is-chat::after { border-top-color: #fff6d8; }
 .pet.is-poke .pet__body { animation: poke 0.5s cubic-bezier(.3,1.6,.5,1) both; }
 .pet.is-held .pet__body { animation: dangle 0.6s ease-in-out infinite alternate; transform-origin: 50% 20%; }
-.pet.is-held .pet__leg { animation: kick 0.12s ease-in-out infinite alternate; }
 .pet.is-land .pet__body { animation: land 0.45s cubic-bezier(.3,1.5,.5,1) both; }
 .pet__heart { position: absolute; left: 50%; top: -6px; color: #ff7a93; font-size: 18px; animation: heart 0.9s ease-out forwards; pointer-events: none; }
 @keyframes poke { 0% { scale: 1 1; } 30% { scale: 1.12 0.84; } 60% { scale: 0.94 1.08; } 100% { scale: 1 1; } }
 @keyframes dangle { from { rotate: -8deg; } to { rotate: 8deg; } }
-@keyframes kick { from { translate: 0 0; } to { translate: 0 4px; } }
 @keyframes land { 0% { scale: 1.25 0.7; } 55% { scale: 0.92 1.1; } 100% { scale: 1 1; } }
 @keyframes heart { from { opacity: 1; translate: -50% 0; scale: 0.6; } to { opacity: 0; translate: -50% -26px; scale: 1.2; } }
 @media (prefers-reduced-motion: reduce) { .pet.is-poke .pet__body, .pet.is-held .pet__body, .pet.is-land .pet__body, .pet__heart { animation: none; } }
+
+/* 캐릭터 그림과 머리 위 상태 표시 */
+.pet__body img { display: block; width: 100%; height: auto; pointer-events: none; -webkit-user-drag: none; }
+.pet__fx { position: absolute; top: -6px; right: 2px; pointer-events: none; animation: fx 1.6s ease-in-out infinite alternate; }
+.pet__body.is-left .pet__fx { right: auto; left: 2px; }
+.pet__fx.is-zz { font-size: 15px; font-weight: 800; color: #8a86a0; }
+.pet__fx.is-zz small { font-size: 11px; margin-left: 1px; }
+.pet__fx.is-drop { width: 9px; height: 12px; background: #7eb6ff; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; top: 4px; }
+.pet__fx.is-spark { font-size: 16px; color: #ffcf4a; }
+@keyframes fx { from { translate: 0 0; opacity: 0.85; } to { translate: 0 -4px; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pet__body, .pet__fx { animation: none; } }

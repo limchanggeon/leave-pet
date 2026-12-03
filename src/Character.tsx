@@ -1,5 +1,8 @@
 import type { Phase } from './core'
 
+/** 손길에 따른 잠깐의 표정. 없으면 근무 상태(phase) 표정을 쓴다 */
+export type Mood = 'poke' | 'held' | 'land' | null
+
 const LINE = '#4A3B35'
 const MILK = '#FFFDF8'
 const PINK = '#FFB5C0'
@@ -10,10 +13,22 @@ const BLUE = '#7EB6FF'
  * 표정은 상태를 따른다 — 출근 전 졸린 눈, 근무 중 점 눈, 초과 근무 ㅠㅠ, 퇴근하면 웃는 눈.
  * 움직임(말랑하게 튀기·발·눈 깜빡임)은 style.css 의 pet__* 클래스에 있다.
  */
-export function Character({ dir, phase }: { dir: 1 | -1; phase: Phase }) {
+export function Character({ dir, phase, mood = null }: { dir: 1 | -1; phase: Phase; mood?: Mood }) {
   const stroke = { stroke: LINE, strokeWidth: 2.4, fill: 'none', strokeLinecap: 'round' as const }
   const eyes =
-    phase === 'done' ? (
+    mood === 'poke' ? (
+      <g {...stroke}>
+        <path d="M66 55l6 3-6 3" />
+        <path d="M92 55l-6 3 6 3" />
+      </g>
+    ) : mood === 'held' ? (
+      <g>
+        <circle cx="70" cy="57" r="4.6" fill="#fff" stroke={LINE} strokeWidth="2" />
+        <circle cx="88" cy="57" r="4.6" fill="#fff" stroke={LINE} strokeWidth="2" />
+        <circle cx="70" cy="57" r="1.8" fill={LINE} />
+        <circle cx="88" cy="57" r="1.8" fill={LINE} />
+      </g>
+    ) : phase === 'done' ? (
       <g {...stroke}>
         <path d="M66 59q4-5 8 0" />
         <path d="M84 59q4-5 8 0" />
@@ -61,7 +76,11 @@ export function Character({ dir, phase }: { dir: 1 | -1; phase: Phase }) {
       {eyes}
       <ellipse cx="64" cy="67" rx="5" ry="3" fill={PINK} opacity="0.8" />
       <ellipse cx="95" cy="67" rx="5" ry="3" fill={PINK} opacity="0.8" />
-      <path d="M76 64q1.5 2.2 3 0q1.5 2.2 3 0" {...stroke} strokeWidth={2} />
+      {mood === 'held' ? (
+        <ellipse cx="79" cy="66" rx="2.6" ry="3.2" fill={LINE} />
+      ) : (
+        <path d="M76 64q1.5 2.2 3 0q1.5 2.2 3 0" {...stroke} strokeWidth={2} />
+      )}
       {phase === 'done' && <path d="M104 36l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z" fill="#FFD25C" />}
       {phase === 'before' && <text x="96" y="40" fontSize="11" fontWeight="700" fill={LINE}>z</text>}
 

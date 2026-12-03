@@ -1,5 +1,6 @@
 import { average, dayKey, fmt, leftText, LEARN_DAYS, minuteOf, parse, status } from './core'
 import { useData } from './store'
+import { Character } from './Character'
 
 export function Dashboard() {
   const { data, now, update } = useData()
@@ -26,6 +27,7 @@ export function Dashboard() {
   return (
     <main className="dash">
       <header className="dash__head">
+        <Character dir={1} phase={s.phase} />
         <h1>퇴근펫</h1>
         <p className="dash__date">{now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</p>
       </header>

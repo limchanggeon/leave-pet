@@ -2,5 +2,8 @@ const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('pet', {
   onDir: (cb) => ipcRenderer.on('pet:dir', (_e, dir) => cb(dir)),
+  onLanded: (cb) => ipcRenderer.on('pet:landed', () => cb()),
+  drag: (dx, dy) => ipcRenderer.send('pet:drag', dx, dy),
+  drop: () => ipcRenderer.send('pet:drop'),
   openDashboard: () => ipcRenderer.send('pet:dashboard'),
 })

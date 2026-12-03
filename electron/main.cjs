@@ -7,6 +7,9 @@ const PET_W = 240
 const PET_H = 150
 let pet = null
 let dash = null
+/** 잡혀 있거나 떨어지는 중에는 돌아다니지 않는다 */
+let held = false
+let falling = false
 
 function load(win, hash) {
   if (DEV) win.loadURL(`${DEV}#${hash}`)
@@ -41,10 +44,11 @@ function wander() {
   let dir = 1
   setInterval(() => {
     if (!pet || pet.isDestroyed()) return
-    const area = screen.getPrimaryDisplay().workArea
+    const area = screen.getDisplayMatching(pet.getBounds()).workArea
     const [x] = pet.getPosition()
     const y = area.y + area.height - PET_H
     const now = Date.now()
+    if (held || falling) return (restUntil = now + 1500)
     if (now < restUntil) return
     if (target === null) target = area.x + Math.random() * (area.width - PET_W)
     const step = Math.sign(target - x) * 2
@@ -62,6 +66,36 @@ function wander() {
 }
 
 ipcMain.on('pet:dashboard', openDashboard)
+
+// 잡아서 끌기: 화면이 보낸 이동량만큼 창을 옮긴다
+ipcMain.on('pet:drag', (_e, dx, dy) => {
+  if (!pet || pet.isDestroyed()) return
+  held = true
+  const [x, y] = pet.getPosition()
+  pet.setPosition(Math.round(x + dx), Math.round(y + dy))
+})
+
+// 놓으면 바닥(작업 영역 아래)까지 떨어지고, 닿으면 화면에 착지를 알린다
+ipcMain.on('pet:drop', () => {
+  if (!pet || pet.isDestroyed()) return
+  held = false
+  falling = true
+  let v = 0
+  const fall = setInterval(() => {
+    const area = screen.getDisplayMatching(pet.getBounds()).workArea
+    const floor = area.y + area.height - PET_H
+    const [x, y] = pet.getPosition()
+    v += 1.6
+    const ny = Math.min(floor, y + v)
+    const nx = Math.min(Math.max(x, area.x), area.x + area.width - PET_W)
+    pet.setPosition(Math.round(nx), Math.round(ny))
+    if (ny >= floor) {
+      clearInterval(fall)
+      falling = false
+      pet.webContents.send('pet:landed')
+    }
+  }, 16)
+})
 
 app.whenReady().then(() => {
   createPet()

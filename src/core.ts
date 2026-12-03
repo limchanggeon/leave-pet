@@ -1,0 +1,79 @@
+/** 시각은 전부 '자정부터 지난 분'(0–1439)으로 다룬다. 날짜는 'YYYY-MM-DD'. */
+export interface Rec {
+  date: string
+  in?: number
+  out?: number
+}
+
+export interface Schedule {
+  in: number
+  out: number
+}
+
+/** 이 날수 이상 기록이 쌓이면 정해둔 시각 대신 평균을 쓴다 */
+export const LEARN_DAYS = 7
+/** 평균은 최근 기록만 본다 — 오래전 습관이 지금을 끌고 가지 않게 */
+const WINDOW = 30
+
+export const dayKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+export const minuteOf = (d: Date) => d.getHours() * 60 + d.getMinutes()
+
+export const fmt = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+
+export const parse = (hhmm: string): number | null => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm)
+  return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null
+}
+
+/**
+ * 최근 기록의 평균 시각(분). 기록이 LEARN_DAYS 보다 적으면 null.
+ * shortcut: 자정을 넘기는 근무(야간)는 평균이 틀어진다 — 야간 근무자가 쓰면 날짜 경계를 따로 다룬다.
+ */
+export function average(recs: Rec[], key: 'in' | 'out'): number | null {
+  const xs = recs
+    .filter((r) => r[key] !== undefined)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-WINDOW)
+    .map((r) => r[key]!)
+  if (xs.length < LEARN_DAYS) return null
+  return Math.round(xs.reduce((a, b) => a + b, 0) / xs.length)
+}
+
+/** 오늘 기준으로 삼을 퇴근 시각. 평균이 있으면 평균, 없으면 정해둔 시각. */
+export function expectedOut(schedule: Schedule, recs: Rec[]): { at: number; learned: boolean } {
+  const avg = average(recs, 'out')
+  return avg === null ? { at: schedule.out, learned: false } : { at: avg, learned: true }
+}
+
+/** 오늘 그 시각까지 남은 분(초는 올림). 지났으면 0 이하. */
+export const minutesUntil = (at: number, now: Date) => Math.ceil(at - minuteOf(now) - now.getSeconds() / 60)
+
+export type Phase = 'before' | 'working' | 'overtime' | 'done'
+
+/** 펫과 대시보드가 같은 말을 하도록 상태를 한 곳에서 정한다 */
+export function status(schedule: Schedule, recs: Rec[], now: Date): { phase: Phase; left: number; at: number; learned: boolean } {
+  const today = recs.find((r) => r.date === dayKey(now))
+  const { at, learned } = expectedOut(schedule, recs)
+  const left = minutesUntil(at, now)
+  const phase: Phase = today?.out !== undefined ? 'done' : today?.in === undefined ? 'before' : left > 0 ? 'working' : 'overtime'
+  return { phase, left, at, learned }
+}
+
+export const leftText = (left: number) =>
+  left >= 60 ? `${Math.floor(left / 60)}시간 ${left % 60}분` : `${left}분`
+
+/** 펫 말풍선 문구 */
+export function bubble(s: ReturnType<typeof status>): string {
+  switch (s.phase) {
+    case 'before':
+      return '출근 버튼 눌러줘!'
+    case 'working':
+      return `퇴근까지 ${leftText(s.left)}`
+    case 'overtime':
+      return `퇴근 시간 ${leftText(-s.left || 0)} 지났어!`
+    case 'done':
+      return '퇴근 완료! 수고했어'
+  }
+}

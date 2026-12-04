@@ -79,3 +79,7 @@ pnpm android     # 안드로이드(Capacitor) 동기화 후 Android Studio 로 �
 2. `pnpm release` — 윈도우 exe·맥 dmg·안드로이드 apk 를 만들어 GitHub 릴리즈로 올립니다.
 
 맥은 애플 공증 서명이 없어 스스로 설치할 수 없으므로 알림만 띄웁니다.
+
+## 라이선스
+
+[GPL-3.0](LICENSE). 고쳐서 배포하면 그 코드도 GPL-3.0 으로 공개해야 합니다.

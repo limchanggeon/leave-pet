@@ -3,6 +3,7 @@
   "productName": "퇴근펫",
   "version": "0.2.9",
   "private": true,
+  "license": "GPL-3.0-only",
   "description": "화면을 돌아다니며 퇴근까지 남은 시간을 알려주는 데스크톱 펫과 출퇴근 기록",
   "type": "module",
   "main": "electron/main.cjs",

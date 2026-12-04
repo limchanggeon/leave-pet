@@ -203,6 +203,9 @@ export function Pet() {
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
+        // 손 뗀 신호를 놓쳐도(창 밖에서 떼기 등) 잡힌 채로 멈추지 않게
+        onLostPointerCapture={onUp}
+        onPointerCancel={onUp}
         onDoubleClick={() => window.pet?.openDashboard()}
         title="누르면 반응, 끌면 들어 올리기, 두 번 누르면 대시보드"
       >

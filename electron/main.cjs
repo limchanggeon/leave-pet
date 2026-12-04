@@ -71,14 +71,21 @@ function wander() {
   setInterval(() => {
     if (!pet || pet.isDestroyed()) return
     const area = screen.getDisplayMatching(pet.getBounds()).workArea
-    const [x] = pet.getPosition()
+    const [x, py] = pet.getPosition()
     const y = area.y + area.height - PET_H
     const now = Date.now()
     if (held || falling) return (trip = null), (fx = null), (restUntil = now + 1500), setGait(0)
-    if (now < restUntil) return setGait(0)
-    if (fx === null || Math.abs(fx - x) > 3) fx = x // 끌어서 옮겼으면 그 자리부터
     const min = area.x
     const max = area.x + area.width - PET_W
+    // 쉬는 중에도 늘 화면 안·바닥에 있게: 모니터를 빼거나 해상도·독 크기가 바뀌면 안으로 돌아온다
+    const cx = Math.min(Math.max(x, min), max)
+    if (cx !== x || py !== y) {
+      pet.setPosition(Math.round(cx), y)
+      fx = cx
+      if (trip) trip.target = Math.min(Math.max(trip.target, min), max)
+    }
+    if (now < restUntil) return setGait(0)
+    if (fx === null || Math.abs(fx - cx) > 3) fx = cx // 끌어서 옮겼으면 그 자리부터
     if (!trip) {
       const far = Math.random() < 0.25
       const dist = (far ? 300 + Math.random() * 500 : 60 + Math.random() * 220) * (Math.random() < 0.5 ? -1 : 1)
@@ -140,7 +147,11 @@ ipcMain.on('pet:drag', (_e, dx, dy) => {
   if (!pet || pet.isDestroyed()) return
   held = true
   const [x, y] = pet.getPosition()
-  pet.setPosition(Math.round(x + dx), Math.round(y + dy))
+  // 끌어도 화면(가장 가까운 모니터) 밖으로는 못 나간다. 모니터 사이로는 옮길 수 있다
+  const nx = Math.round(x + dx)
+  const ny = Math.round(y + dy)
+  const b = screen.getDisplayNearestPoint({ x: nx + PET_W / 2, y: ny + PET_H / 2 }).bounds
+  pet.setPosition(Math.min(Math.max(nx, b.x), b.x + b.width - PET_W), Math.min(Math.max(ny, b.y), b.y + b.height - PET_H))
 })
 
 // 놓으면 바닥(작업 영역 아래)까지 떨어지고, 닿으면 화면에 착지를 알린다

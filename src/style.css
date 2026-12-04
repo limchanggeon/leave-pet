@@ -185,3 +185,10 @@ button:disabled { cursor: default; opacity: 0.4; }
   100% { translate: 26px 0; scale: 1; opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .pet.is-stun .pet__body, .pet__stars i { animation: none !important; } }
+
+/* 월급: 오늘 번 돈 */
+.board__money { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #fff6d8; color: var(--ink); font-weight: 700; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-variant-numeric: tabular-nums; }
+.board__money b { font-size: 1.35rem; font-weight: 800; }
+.board__money span { width: 100%; font-size: 0.85rem; font-weight: 600; color: var(--soft); }
+.salary { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.salary input { width: 140px; font: inherit; font-size: 1.08rem; font-weight: 700; color: var(--ink); background: var(--blue-soft); border: 0; border-radius: 12px; padding: 11px 12px; }

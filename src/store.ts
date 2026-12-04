@@ -13,6 +13,8 @@ export interface Data {
   /** 고른 캐릭터 id (characters.ts). 'custom' 이면 customSrc 그림 */
   character?: string
   customSrc?: string
+  /** 월급(원). 넣으면 오늘 번 돈을 보여준다 */
+  salary?: number
 }
 
 const DEFAULT: Data = { schedule: { in: 9 * 60, out: 18 * 60 }, recs: [] }

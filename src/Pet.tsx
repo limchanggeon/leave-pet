@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { bubble, status, type Phase } from './core'
+import { bubble, dayKey, earnedToday, status, won, type Phase } from './core'
 import { chatLines, DIZZY_CLICKS, DIZZY_LINES, pick, REACTIONS, SHAKE_FLIPS, SHAKE_LINES, STUN_LINES, type Reaction } from './lines'
 import { useData } from './store'
 import { Character, type Mood } from './Character'
@@ -59,6 +59,10 @@ export function Pet() {
   const s = status(data.schedule, data.recs, now)
   const latest = useRef(s)
   latest.current = s
+  // 월급을 넣었으면 혼잣말에 오늘 번 돈도 섞는다
+  const money = useRef<string | null>(null)
+  money.current =
+    data.salary && s.phase !== 'before' ? won(earnedToday(data.salary, data.recs.find((r) => r.date === dayKey(now)), now)) : null
 
   // 쉬는 동안 6~12초마다 동작 하나. 걷거나 손에 잡혀 있을 땐 하지 않는다
   useEffect(() => {
@@ -80,7 +84,14 @@ export function Pet() {
     const next = () => {
       t = window.setTimeout(() => {
         const { phase, left } = latest.current
-        setChat(pick(chatLines(phase, left, new Date())))
+        const m = money.current
+        setChat(
+          m && Math.random() < 0.4
+            ? phase === 'done'
+              ? `오늘 ${m} 벌었어!`
+              : pick([`지금까지 ${m} 벌었어!`, `벌써 ${m}!`, `${m} 벌었다~`])
+            : pick(chatLines(phase, left, new Date())),
+        )
         t = window.setTimeout(() => (setChat(null), next()), 5000)
       }, 20000 + Math.random() * 25000)
     }

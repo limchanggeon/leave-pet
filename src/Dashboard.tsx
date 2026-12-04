@@ -1,4 +1,4 @@
-import { type Rec, average, dayKey, fmt, leftText, LEARN_DAYS, minuteOf, parse, status } from './core'
+import { type Rec, average, dayKey, earnedToday, perSecond, won, fmt, leftText, LEARN_DAYS, minuteOf, parse, status } from './core'
 import { useData } from './store'
 import { Character } from './Character'
 import { BUILTIN, CUSTOM_ID, lookOf, shrinkImage } from './characters'
@@ -63,6 +63,14 @@ export function Dashboard() {
         <p className="board__sub">
           오늘 퇴근 기준 {fmt(s.at)} {s.learned ? '· 평균 반영' : `· 정해둔 시각 (기록 ${days}/${LEARN_DAYS}일)`}
         </p>
+        {data.salary ? (
+          <p className="board__money">
+            오늘 번 돈 <b>{won(earnedToday(data.salary, today, now))}</b>
+            <span>
+              초당 {perSecond(data.salary).toFixed(1)}원 · 분당 {won(perSecond(data.salary) * 60)}
+            </span>
+          </p>
+        ) : null}
         <div className="board__btns">
           <button type="button" disabled={today?.in !== undefined} onClick={() => punch('in')}>
             출근 {today?.in !== undefined && fmt(today.in)}
@@ -71,6 +79,26 @@ export function Dashboard() {
             퇴근 {today?.out !== undefined && fmt(today.out)}
           </button>
         </div>
+      </section>
+
+      <section className="panel">
+        <h2>월급</h2>
+        <label className="salary">
+          <input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            step="10"
+            placeholder="예: 300"
+            value={data.salary ? Math.round(data.salary / 10000) : ''}
+            onChange={(e) => {
+              const v = Number(e.target.value)
+              update({ ...data, salary: v > 0 ? v * 10000 : undefined })
+            }}
+          />
+          만원
+        </label>
+        <p className="hint">월급 ÷ 209시간으로 시급을 계산해서, 출근한 뒤 번 돈을 1초마다 보여줘요. 기기 안에만 저장돼요.</p>
       </section>
 
       <section className="panel">

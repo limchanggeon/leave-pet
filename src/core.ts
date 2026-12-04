@@ -77,3 +77,17 @@ export function bubble(s: ReturnType<typeof status>): string {
       return '퇴근 완료! 수고했어'
   }
 }
+
+/** 월 소정근로시간(주휴 포함). 월급 ÷ 209 = 시급 — 한국에서 흔히 쓰는 기준 */
+export const MONTH_HOURS = 209
+/** 1초에 버는 돈(원) */
+export const perSecond = (salary: number) => salary / MONTH_HOURS / 3600
+
+/** 오늘 번 돈: 출근부터 지금까지(퇴근했으면 퇴근 시각까지). 초과 근무도 같은 시급으로 센다 */
+export function earnedToday(salary: number, rec: Rec | undefined, now: Date): number {
+  if (rec?.in === undefined) return 0
+  const end = rec.out ?? minuteOf(now) + now.getSeconds() / 60
+  return Math.max(0, (end - rec.in) * 60 * perSecond(salary))
+}
+
+export const won = (n: number) => `${Math.floor(n).toLocaleString('ko-KR')}원`

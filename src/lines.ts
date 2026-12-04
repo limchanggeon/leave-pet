@@ -34,3 +34,9 @@ export type Reaction = keyof typeof REACTIONS | 'dizzy'
 /** 짧은 사이에 여러 번 누르면 */
 export const DIZZY_LINES = ['그만 눌러~', '어지러워…', '일 좀 하자!', '@_@']
 export const DIZZY_CLICKS = 5
+
+/** 잡고 마구 흔들 때, 그리고 흔들린 뒤 착지했을 때(스턴) */
+export const SHAKE_LINES = ['흔들지 마~!', '으아아아', '멀미나…']
+export const STUN_LINES = ['어질어질…', '별이 보여…', '세상이 빙글빙글', '@_@']
+/** 이만큼 좌우로 방향을 바꿔 흔들면(1.2초 안에) 스턴 */
+export const SHAKE_FLIPS = 6

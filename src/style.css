@@ -169,3 +169,19 @@ button:disabled { cursor: default; opacity: 0.4; }
 .log li { align-items: center; }
 .log__times { display: flex; align-items: center; gap: 6px; color: var(--soft); }
 .log__times input { font: inherit; font-weight: 700; color: var(--ink); background: var(--blue-soft); border: 0; border-radius: 8px; padding: 4px 6px; }
+
+/* 스턴(마구 흔든 뒤 착지): 머리 위로 별이 돌고 비틀비틀 */
+.pet.is-stun .pet__body { animation: land 0.45s cubic-bezier(.3,1.5,.5,1) both, stagger 0.7s ease-in-out 0.45s infinite; transform-origin: 50% 100%; }
+@keyframes stagger { 0%, 100% { rotate: -7deg; translate: -2px 0; } 50% { rotate: 7deg; translate: 2px 0; } }
+.pet__stars { position: absolute; left: 50%; top: 4px; z-index: 2; pointer-events: none; }
+.pet__stars i { position: absolute; font-style: normal; font-size: 15px; color: #ffd25c; text-shadow: 0 0 1px #b08a2a, 0 0 1px #b08a2a; animation: orbit 0.9s linear infinite; }
+.pet__stars i:nth-child(2) { animation-delay: -0.3s; }
+.pet__stars i:nth-child(3) { animation-delay: -0.6s; }
+@keyframes orbit {
+  0% { translate: 26px 0; scale: 1; opacity: 1; }
+  25% { translate: -8px 7px; scale: 1.2; opacity: 1; }
+  50% { translate: -34px 0; scale: 1; opacity: 1; }
+  75% { translate: -8px -7px; scale: 0.7; opacity: 0.55; }
+  100% { translate: 26px 0; scale: 1; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .pet.is-stun .pet__body, .pet__stars i { animation: none !important; } }

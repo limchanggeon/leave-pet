@@ -2,7 +2,7 @@ import type { Phase } from './core'
 import type { Look } from './characters'
 
 /** 손길에 따른 잠깐의 상태. 있으면 머리 위 상태 표시를 잠시 숨긴다 */
-export type Mood = 'poke' | 'held' | 'land' | null
+export type Mood = 'poke' | 'held' | 'land' | 'stun' | null
 
 /**
  * 펫 캐릭터 그림. 어떤 그림을 쓸지는 look(characters.ts)이 정한다 — 기본 캐릭터나 사용자가 올린 그림.

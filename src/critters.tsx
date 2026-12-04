@@ -20,7 +20,13 @@ const line = { stroke: LINE, strokeWidth: 2.4, strokeLinejoin: 'round' as const 
 export function Face({ phase, mood = null, mouth = true }: P & { mouth?: boolean }) {
   const stroke = { stroke: LINE, strokeWidth: 2.4, fill: 'none', strokeLinecap: 'round' as const }
   const eyes =
-    mood === 'poke' ? (
+    mood === 'stun' ? (
+      // 소용돌이 눈
+      <g {...stroke} strokeWidth={2}>
+        <path d="M66 58a4 4 0 1 0 4-4a2.6 2.6 0 1 0 2.6 2.6" />
+        <path d="M84 58a4 4 0 1 0 4-4a2.6 2.6 0 1 0 2.6 2.6" />
+      </g>
+    ) : mood === 'poke' ? (
       <g {...stroke}>
         <path d="M66 55l6 3-6 3" />
         <path d="M92 55l-6 3 6 3" />
@@ -65,7 +71,9 @@ export function Face({ phase, mood = null, mouth = true }: P & { mouth?: boolean
       <ellipse cx="64" cy="67" rx="5" ry="3" fill={PINK} opacity="0.8" />
       <ellipse cx="95" cy="67" rx="5" ry="3" fill={PINK} opacity="0.8" />
       {mouth &&
-        (mood === 'held' ? (
+        (mood === 'stun' ? (
+          <path d="M75 66q1.5-2 3 0t3 0t3 0" {...stroke} strokeWidth={2} />
+        ) : mood === 'held' ? (
           <ellipse cx="79" cy="66" rx="2.6" ry="3.2" fill={LINE} />
         ) : (
           <path d="M76 64q1.5 2.2 3 0q1.5 2.2 3 0" {...stroke} strokeWidth={2} />

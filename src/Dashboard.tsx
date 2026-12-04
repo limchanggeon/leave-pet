@@ -1,4 +1,4 @@
-import { average, dayKey, fmt, leftText, LEARN_DAYS, minuteOf, parse, status } from './core'
+import { type Rec, average, dayKey, fmt, leftText, LEARN_DAYS, minuteOf, parse, status } from './core'
 import { useData } from './store'
 import { Character } from './Character'
 import { BUILTIN, CUSTOM_ID, lookOf, shrinkImage } from './characters'
@@ -22,6 +22,18 @@ export function Dashboard() {
     const rest = recs.filter((r) => r.date !== key)
     update({ ...data, recs: [...rest, { ...today, date: key, [kind]: minuteOf(now) }] })
   }
+  // 기록 고치기: 버튼을 제때 못 눌렀으면 시각을 직접 넣는다. 비우면 그 칸을 지운다
+  const editRec = (date: string, kind: 'in' | 'out', v: string) => {
+    const m = v === '' ? undefined : parse(v)
+    if (m === null) return
+    const next: Rec = { ...recs.find((r) => r.date === date), date, [kind]: m }
+    if (m === undefined) delete next[kind]
+    const rest = recs.filter((r) => r.date !== date)
+    update({ ...data, recs: next.in === undefined && next.out === undefined ? rest : [...rest, next] })
+  }
+  // 오늘 줄은 버튼을 안 눌렀어도 보여서 바로 시각을 넣을 수 있다
+  const shown = [...recs.filter((r) => r.date !== key), today ?? { date: key }].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14)
+
   const setTime = (kind: 'in' | 'out', v: string) => {
     const m = parse(v)
     if (m !== null) update({ ...data, schedule: { ...schedule, [kind]: m } })
@@ -136,14 +148,18 @@ export function Dashboard() {
       <section className="panel">
         <h2>최근 기록</h2>
         <ul className="log">
-          {[...recs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14).map((r) => (
+          {shown.map((r) => (
             <li key={r.date}>
-              <span>{r.date}</span>
-              <span>{r.in !== undefined ? fmt(r.in) : '—'} → {r.out !== undefined ? fmt(r.out) : '—'}</span>
+              <span>{r.date === key ? '오늘' : r.date}</span>
+              <span className="log__times">
+                <input type="time" aria-label={`${r.date} 출근 시각`} value={r.in !== undefined ? fmt(r.in) : ''} onChange={(e) => editRec(r.date, 'in', e.target.value)} />
+                →
+                <input type="time" aria-label={`${r.date} 퇴근 시각`} value={r.out !== undefined ? fmt(r.out) : ''} onChange={(e) => editRec(r.date, 'out', e.target.value)} />
+              </span>
             </li>
           ))}
-          {recs.length === 0 && <li className="empty">아직 기록이 없어요. 출근 버튼부터 눌러보세요.</li>}
         </ul>
+        <p className="hint">버튼을 제때 못 눌렀으면 여기서 시각을 고치거나 직접 넣을 수 있어요. 비우면 지워져요.</p>
       </section>
       <p className="dash__ver">퇴근펫 v{VERSION}</p>
     </main>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { bubble, status } from './core'
+import { bubble, status, type Phase } from './core'
+import { chatLines, DIZZY_CLICKS, DIZZY_LINES, pick, REACTIONS, type Reaction } from './lines'
 import { useData } from './store'
 import { Character, type Mood } from './Character'
 import { lookOf } from './characters'
@@ -9,7 +10,8 @@ declare global {
     pet?: {
       onDir: (cb: (dir: 1 | -1) => void) => void
       onLanded: (cb: () => void) => void
-      onWalk: (cb: (walking: boolean) => void) => void
+      /** 0 쉬기, 1 걷기, 2 종종걸음 */
+      onWalk: (cb: (gait: number) => void) => void
       drag: (dx: number, dy: number) => void
       drop: () => void
       openDashboard: () => void
@@ -18,10 +20,14 @@ declare global {
   }
 }
 
-const POKE_LINES = ['간지러워!', '퇴근하고 싶다…', '일하는 중이야', '쓰담쓰담 좋아', '오늘도 화이팅!']
-/** 쉬는 동안 가끔 하는 동작 */
-const ACTS = ['hop', 'stretch', 'look'] as const
-type Act = (typeof ACTS)[number]
+/** 쉬는 동안 가끔 하는 동작. 상태마다 자주 하는 게 다르다(출근 전엔 꾸벅, 퇴근하면 춤) */
+const ACTS = {
+  before: ['nod', 'nod', 'stretch', 'look'],
+  working: ['hop', 'stretch', 'look', 'spin', 'wiggle'],
+  overtime: ['sigh', 'sigh', 'look', 'stretch'],
+  done: ['wiggle', 'wiggle', 'hop', 'spin'],
+} as const satisfies Record<Phase, readonly string[]>
+type Act = (typeof ACTS)[Phase][number]
 
 /**
  * 화면을 돌아다니는 펫. 창을 움직이는 일은 Electron 메인 프로세스가 하고, 여기선 그리기와 손길만 받는다.
@@ -33,19 +39,27 @@ export function Pet() {
   const [mood, setMood] = useState<Mood>(null)
   const [line, setLine] = useState<string | null>(null)
   // 브라우저·폰에는 걷는 창이 없으니 쉬는 상태로 시작한다
-  const [walking, setWalking] = useState(false)
+  const [gait, setGait] = useState(0)
+  const walking = gait > 0
   const [act, setAct] = useState<Act | null>(null)
+  const [react, setReact] = useState<Reaction>('poke')
+  const [chat, setChat] = useState<string | null>(null)
+  const clicks = useRef<number[]>([])
   const press = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const timer = useRef<number>(0)
 
   useEffect(() => {
     window.pet?.onDir(setDir)
-    window.pet?.onWalk(setWalking)
+    window.pet?.onWalk(setGait)
     window.pet?.onLanded(() => {
       setMood('land')
       settle(450)
     })
   }, [])
+
+  const s = status(data.schedule, data.recs, now)
+  const latest = useRef(s)
+  latest.current = s
 
   // 쉬는 동안 6~12초마다 동작 하나. 걷거나 손에 잡혀 있을 땐 하지 않는다
   useEffect(() => {
@@ -53,13 +67,27 @@ export function Pet() {
     let t = 0
     const next = () => {
       t = window.setTimeout(() => {
-        setAct(ACTS[Math.floor(Math.random() * ACTS.length)])
+        setAct(pick(ACTS[latest.current.phase]))
         t = window.setTimeout(() => (setAct(null), next()), 1400)
       }, 6000 + Math.random() * 6000)
     }
     next()
     return () => (clearTimeout(t), setAct(null))
   }, [walking, mood])
+
+  // 20~45초마다 5초 동안 혼잣말. 남은 시간 말풍선이 기본이고 혼잣말은 가끔만
+  useEffect(() => {
+    let t = 0
+    const next = () => {
+      t = window.setTimeout(() => {
+        const { phase, left } = latest.current
+        setChat(pick(chatLines(phase, left, new Date())))
+        t = window.setTimeout(() => (setChat(null), next()), 5000)
+      }, 20000 + Math.random() * 25000)
+    }
+    next()
+    return () => clearTimeout(t)
+  }, [])
 
   const settle = (ms: number) => {
     clearTimeout(timer.current)
@@ -100,17 +128,22 @@ export function Pet() {
       else (setMood('land'), settle(450))
       return
     }
+    // 2초 안에 여러 번 누르면 어지러워한다. 아니면 반응 하나를 고른다
+    const t = Date.now()
+    clicks.current = [...clicks.current.filter((c) => t - c < 2000), t]
+    const r: Reaction = clicks.current.length >= DIZZY_CLICKS ? 'dizzy' : pick(Object.keys(REACTIONS) as (keyof typeof REACTIONS)[])
+    if (r === 'dizzy') clicks.current = []
+    setReact(r)
     setMood('poke')
-    setLine(POKE_LINES[Math.floor(Math.random() * POKE_LINES.length)])
-    settle(1600)
+    setLine(pick(r === 'dizzy' ? DIZZY_LINES : REACTIONS[r]))
+    settle(r === 'dizzy' ? 2200 : 1600)
   }
 
-  const s = status(data.schedule, data.recs, now)
-  const motion = mood ? ` is-${mood}` : walking ? ' is-walking' : ` is-idle${act ? ` act-${act}` : ''}`
+  const motion = mood ? ` is-${mood}${mood === 'poke' ? ` r-${react}` : ''}` : walking ? ` is-walking${gait === 2 ? ' is-trot' : ''}` : ` is-idle${act ? ` act-${act}` : ''}`
 
   return (
     <div className={`pet${motion}`}>
-      <div className={`pet__bubble is-${line ? 'chat' : s.phase}`}>{line ?? bubble(s)}</div>
+      <div className={`pet__bubble is-${line || chat ? 'chat' : s.phase}`}>{line ?? chat ?? bubble(s)}</div>
       {/* 잡는 곳은 캐릭터 몸만. 나머지 투명한 곳은 클릭이 뒤 화면으로 통과한다(electron/main.cjs) */}
       <div
         className="pet__stage"
@@ -122,8 +155,10 @@ export function Pet() {
         onDoubleClick={() => window.pet?.openDashboard()}
         title="누르면 반응, 끌면 들어 올리기, 두 번 누르면 대시보드"
       >
-        {mood === 'poke' && <span className="pet__heart" aria-hidden="true">♥</span>}
-        <Character dir={dir} phase={s.phase} mood={mood} look={lookOf(data)} />
+        {mood === 'poke' && react === 'poke' && <span className="pet__heart" aria-hidden="true">♥</span>}
+        {mood === 'poke' && react === 'dizzy' && <span className="pet__dizzy" aria-hidden="true">@</span>}
+        {/* 놀라 뛸 땐 놀란 눈, 나머지 반응은 > < 눈 */}
+        <Character dir={dir} phase={s.phase} mood={mood === 'poke' && react === 'jump' ? 'held' : mood} look={lookOf(data)} />
       </div>
     </div>
   )

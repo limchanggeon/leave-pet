@@ -49,16 +49,21 @@ function createPet() {
   wander()
 }
 
-/** 목표 지점을 골라 천천히 걷고, 가끔 멈춰 쉰다 */
+/**
+ * 어슬렁거리기. 대개 가까운 곳까지 천천히 걷고, 가끔 멀리 종종걸음으로 간다.
+ * 출발할 땐 속도를 붙이고 도착할 땐 늦춘다. 쉬는 시간도 들쭉날쭉(잠깐 두리번 / 넉넉히 쉬기).
+ * 화면에는 걸음새를 보낸다: 0 쉬기, 1 걷기, 2 종종걸음.
+ */
 function wander() {
-  let target = null
-  let restUntil = 0
+  let trip = null
+  let restUntil = Date.now() + 2000 // 펫 화면이 다 뜬 뒤 출발 — 먼저 보낸 방향 신호가 묻히지 않게
   let dir = 1
-  let walking = false
-  const setWalking = (w) => {
-    if (w === walking) return
-    walking = w
-    pet.webContents.send('pet:walk', w)
+  let gait = 0
+  let fx = null // 소수점 위치 — 느린 걸음도 부드럽게 쌓이게
+  const setGait = (g) => {
+    if (g === gait) return
+    gait = g
+    pet.webContents.send('pet:walk', g)
   }
   setInterval(() => {
     if (!pet || pet.isDestroyed()) return
@@ -66,22 +71,37 @@ function wander() {
     const [x] = pet.getPosition()
     const y = area.y + area.height - PET_H
     const now = Date.now()
-    if (held || falling) return setWalking(false), (restUntil = now + 1500)
-    if (now < restUntil) return setWalking(false)
-    if (target === null) target = area.x + Math.random() * (area.width - PET_W)
-    const step = Math.sign(target - x) * 2
-    if (Math.abs(target - x) <= 2) {
-      target = null
-      // 한 번 쉬면 넉넉히 쉰다 — 쉬는 동안 기지개·콩 뛰기 같은 동작을 보여줄 틈
-      restUntil = now + 4000 + Math.random() * 9000
-      return setWalking(false)
+    if (held || falling) return (trip = null), (fx = null), (restUntil = now + 1500), setGait(0)
+    if (now < restUntil) return setGait(0)
+    if (fx === null || Math.abs(fx - x) > 3) fx = x // 끌어서 옮겼으면 그 자리부터
+    const min = area.x
+    const max = area.x + area.width - PET_W
+    if (!trip) {
+      const far = Math.random() < 0.25
+      const dist = (far ? 300 + Math.random() * 500 : 60 + Math.random() * 220) * (Math.random() < 0.5 ? -1 : 1)
+      let target = fx + dist
+      if (target < min || target > max) target = fx - dist // 벽에 막히면 반대쪽으로
+      trip = { from: fx, target: Math.min(max, Math.max(min, target)), speed: far ? 3.2 : 1.1 + Math.random() * 1.2 }
+      // 걸음마다 방향을 다시 알린다. 한 번이라도 놓치면 반대쪽을 본 채 걷는다(뒷걸음)
+      dir = Math.sign(trip.target - fx) || dir
+      pet.webContents.send('pet:dir', dir)
     }
-    setWalking(true)
+    const left = trip.target - fx
+    if (Math.abs(left) < 1) {
+      trip = null
+      restUntil = now + (Math.random() < 0.4 ? 1000 + Math.random() * 2000 : 5000 + Math.random() * 9000)
+      return setGait(0)
+    }
+    // 처음 40px 동안 속도를 붙이고, 남은 40px 동안 늦춘다
+    const ease = Math.min(1, 0.35 + Math.abs(fx - trip.from) / 40, 0.35 + Math.abs(left) / 40)
+    const step = Math.sign(left) * Math.min(Math.abs(left), trip.speed * ease)
+    setGait(trip.speed > 2.5 ? 2 : 1)
     if (Math.sign(step) !== dir) {
       dir = Math.sign(step)
       pet.webContents.send('pet:dir', dir)
     }
-    pet.setPosition(Math.round(x + step), y)
+    fx += step
+    pet.setPosition(Math.round(fx), y)
   }, 40)
 }
 

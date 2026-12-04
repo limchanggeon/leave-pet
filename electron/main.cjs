@@ -3,6 +3,10 @@ const { app, BrowserWindow, ipcMain, Menu, screen, shell } = require('electron')
 const { autoUpdater } = require('electron-updater')
 const path = require('node:path')
 
+// 기록 폴더를 '퇴근펫'으로 고정한다. 맥 앱은 이름이 LeavePet 이라(한글 이름이면 맥에서 켜지자마자 죽는다) 고정하지 않으면 기록 폴더가 바뀐다
+// --user-data-dir 를 주면(테스트) 그쪽을 쓴다
+if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), '퇴근펫'))
+
 const DEV = process.env.VITE_DEV_URL // 'npm run dev' 와 함께 띄울 때만
 const PET_W = 240
 const PET_H = 150

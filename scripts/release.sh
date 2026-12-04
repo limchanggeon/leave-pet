@@ -12,7 +12,9 @@ gh release view "v$V" >/dev/null 2>&1 && { echo "v$V 는 이미 올라가 있어
 
 rm -rf release
 pnpm build
-pnpm exec electron-builder --win --mac --publish never
+pnpm exec electron-builder --win --publish never
+# 맥은 앱 이름을 영문으로 — 한글 앱 이름이면 맥에서 켜지자마자 죽는다(화면에 보이는 이름은 퇴근펫)
+pnpm exec electron-builder --mac --publish never -c.productName=LeavePet
 
 pnpm exec cap sync android
 # shortcut: 이 컴퓨터의 디버그 키로 서명한다 — 다른 컴퓨터에서 빌드하면 키가 달라 휴대폰에 업데이트 설치가 안 된다(지우고 다시 깔면 기록이 사라짐). 배포를 넓히면 릴리즈 키를 만든다.

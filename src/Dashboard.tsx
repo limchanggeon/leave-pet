@@ -1,4 +1,4 @@
-import { type Rec, average, dayKey, earnedToday, perSecond, won, fmt, leftText, LEARN_DAYS, minuteOf, parse, status } from './core'
+import { type Rec, average, dayKey, earnedToday, perSecond, won, workedMin, fmt, leftText, LEARN_DAYS, minuteOf, parse, status } from './core'
 import { useData } from './store'
 import { Character } from './Character'
 import { BUILTIN, CUSTOM_ID, lookOf, shrinkImage } from './characters'
@@ -9,6 +9,8 @@ export function Dashboard() {
   const { data, now, update } = useData()
   const [pickError, setPickError] = useState<string | null>(null)
   const newer = useUpdate()
+  /** 새 버전 받는 진행률: null 안 받음, 0~1 받는 중, 1 다 받음, -1 실패 */
+  const [got, setGot] = useState<number | null>(null)
   const look = lookOf(data)
   const { schedule, recs } = data
   const s = status(schedule, recs, now)
@@ -51,9 +53,30 @@ export function Dashboard() {
       </header>
 
       {newer && (
-        <a className="newver" href={newer.url} target="_blank" rel="noreferrer">
-          새 버전 {newer.version}이 나왔어요 <b>받기</b>
-          <small>설치해도 기록은 그대로 남아요</small>
+        <a
+          className="newver"
+          href={newer.url}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(e) => {
+            // 맥: 앱이 직접 받아서 설치 창을 연다
+            if (!newer.direct || !window.pet) return
+            e.preventDefault()
+            if (got !== null && got >= 0) return // 받는 중이거나 이미 받음. 실패했으면 다시 받는다
+            setGot(0)
+            window.pet.onUpdateProgress(setGot)
+            window.pet.getUpdate(newer.url)
+          }}
+        >
+          새 버전 {newer.version}이 나왔어요{' '}
+          <b>{got === null ? '받기' : got < 0 ? '실패' : got < 1 ? `받는 중 ${Math.round(got * 100)}%` : '다 받았어요'}</b>
+          <small>
+            {got === 1
+              ? '열린 창에서 앱을 응용 프로그램(Applications) 폴더로 끌어 놓으면 설치돼요. 기록은 그대로 남아요'
+              : got !== null && got < 0
+                ? '다시 눌러 주세요'
+                : '설치해도 기록은 그대로 남아요'}
+          </small>
         </a>
       )}
 
@@ -63,6 +86,11 @@ export function Dashboard() {
         <p className="board__sub">
           오늘 퇴근 기준 {fmt(s.at)} {s.learned ? '· 평균 반영' : `· 정해둔 시각 (기록 ${days}/${LEARN_DAYS}일)`}
         </p>
+        {today?.in !== undefined && (
+          <p className="board__worked">
+            {today.out !== undefined ? '오늘' : '지금까지'} <b>{leftText(Math.floor(workedMin(today, now)))}</b> 근무
+          </p>
+        )}
         {data.salary ? (
           <p className="board__money">
             오늘 번 돈 <b>{won(earnedToday(data.salary, today, now))}</b>
@@ -178,7 +206,10 @@ export function Dashboard() {
         <ul className="log">
           {shown.map((r) => (
             <li key={r.date}>
-              <span>{r.date === key ? '오늘' : r.date}</span>
+              <span>
+                {r.date === key ? '오늘' : r.date}
+                {r.in !== undefined && r.out !== undefined && <small className="log__dur">{leftText(r.out - r.in)}</small>}
+              </span>
               <span className="log__times">
                 <input type="time" aria-label={`${r.date} 출근 시각`} value={r.in !== undefined ? fmt(r.in) : ''} onChange={(e) => editRec(r.date, 'in', e.target.value)} />
                 →

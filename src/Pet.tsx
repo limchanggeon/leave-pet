@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { bubble, dayKey, earnedToday, status, won, type Phase } from './core'
+import { bubble, dayKey, earnedToday, leftText, status, won, workedMin, type Phase } from './core'
 import { chatLines, DIZZY_CLICKS, DIZZY_LINES, pick, REACTIONS, SHAKE_FLIPS, SHAKE_LINES, STUN_LINES, type Reaction } from './lines'
 import { useData } from './store'
 import { Character, type Mood } from './Character'
@@ -16,6 +16,11 @@ declare global {
       drop: () => void
       openDashboard: () => void
       hover: (on: boolean) => void
+      arch: string
+      /** 맥: 새 버전 dmg 를 받아 연다 */
+      getUpdate: (url: string) => void
+      /** 0~1 받는 중, 1 다 받음, -1 실패 */
+      onUpdateProgress: (cb: (p: number) => void) => void
     }
   }
 }
@@ -61,8 +66,12 @@ export function Pet() {
   latest.current = s
   // 월급을 넣었으면 혼잣말에 오늘 번 돈도 섞는다
   const money = useRef<string | null>(null)
-  money.current =
-    data.salary && s.phase !== 'before' ? won(earnedToday(data.salary, data.recs.find((r) => r.date === dayKey(now)), now)) : null
+  const worked = useRef<string | null>(null)
+  const todayRec = data.recs.find((r) => r.date === dayKey(now))
+  money.current = data.salary && s.phase !== 'before' ? won(earnedToday(data.salary, todayRec, now)) : null
+  // 일한 시간도 혼잣말에 섞는다(30분 넘게 일했을 때부터)
+  const w = Math.floor(workedMin(todayRec, now))
+  worked.current = w >= 30 ? leftText(w) : null
 
   // 쉬는 동안 6~12초마다 동작 하나. 걷거나 손에 잡혀 있을 땐 하지 않는다
   useEffect(() => {
@@ -85,8 +94,14 @@ export function Pet() {
       t = window.setTimeout(() => {
         const { phase, left } = latest.current
         const m = money.current
+        const wk = worked.current
+        const roll = Math.random()
         setChat(
-          m && Math.random() < 0.4
+          wk && roll < 0.25
+            ? phase === 'done'
+              ? `오늘 ${wk} 일했어!`
+              : pick([`벌써 ${wk} 일했어!`, `${wk}째 일하는 중`])
+            : m && roll < 0.5
             ? phase === 'done'
               ? `오늘 ${m} 벌었어!`
               : pick([`지금까지 ${m} 벌었어!`, `벌써 ${m}!`, `${m} 벌었다~`])

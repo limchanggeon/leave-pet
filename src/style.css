@@ -192,3 +192,8 @@ button:disabled { cursor: default; opacity: 0.4; }
 .board__money span { width: 100%; font-size: 0.85rem; font-weight: 600; color: var(--soft); }
 .salary { display: flex; align-items: center; gap: 8px; font-weight: 700; }
 .salary input { width: 140px; font: inherit; font-size: 1.08rem; font-weight: 700; color: var(--ink); background: var(--blue-soft); border: 0; border-radius: 12px; padding: 11px 12px; }
+
+/* 근무한 시간 */
+.board__worked { margin: 10px 0 0; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.board__worked b { font-weight: 800; color: var(--blue); }
+.log__dur { margin-left: 8px; font-size: 0.8rem; font-weight: 600; color: var(--soft); }

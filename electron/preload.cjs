@@ -8,4 +8,7 @@ contextBridge.exposeInMainWorld('pet', {
   drop: () => ipcRenderer.send('pet:drop'),
   openDashboard: () => ipcRenderer.send('pet:dashboard'),
   hover: (on) => ipcRenderer.send('pet:hover', on),
+  arch: process.arch,
+  getUpdate: (url) => ipcRenderer.send('update:get', url),
+  onUpdateProgress: (cb) => ipcRenderer.on('update:progress', (_e, p) => cb(p)),
 })

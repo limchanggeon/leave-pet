@@ -23,7 +23,10 @@ function load(win, hash) {
 
 function openDashboard() {
   if (dash && !dash.isDestroyed()) return dash.show(), dash.focus()
-  dash = new BrowserWindow({ width: 520, height: 820, title: '퇴근펫', backgroundColor: '#111820', autoHideMenuBar: true })
+  dash = new BrowserWindow({
+    width: 520, height: 820, title: '퇴근펫', backgroundColor: '#111820', autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs') },
+  })
   // 새 버전 받기 같은 바깥 링크는 브라우저로
   dash.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) shell.openExternal(url)
@@ -106,6 +109,28 @@ function wander() {
 }
 
 ipcMain.on('pet:dashboard', openDashboard)
+
+/**
+ * 맥: 새 버전 dmg 를 '다운로드' 폴더에 받아 바로 연다(설치 창). 우리 릴리즈 파일만 받는다.
+ * 받는 동안 진행률을 대시보드에 보낸다.
+ */
+const RELEASES = 'https://github.com/limchanggeon/leave-pet/releases/download/'
+ipcMain.on('update:get', (e, url) => {
+  if (typeof url !== 'string' || !url.startsWith(RELEASES)) return
+  const wc = e.sender
+  wc.session.once('will-download', (_ev, item) => {
+    item.setSavePath(path.join(app.getPath('downloads'), item.getFilename()))
+    item.on('updated', () => {
+      const total = item.getTotalBytes()
+      if (total) wc.send('update:progress', item.getReceivedBytes() / total)
+    })
+    item.once('done', (_e, state) => {
+      wc.send('update:progress', state === 'completed' ? 1 : -1)
+      if (state === 'completed') shell.openPath(item.getSavePath())
+    })
+  })
+  wc.downloadURL(url)
+})
 ipcMain.on('pet:hover', (_e, on) => {
   if (pet && !pet.isDestroyed() && !held) pet.setIgnoreMouseEvents(!on, { forward: true })
 })

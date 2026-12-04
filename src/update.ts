@@ -13,8 +13,10 @@ export function isNewer(tag: string, current: string): boolean {
 
 export interface Update {
   version: string
-  /** 휴대폰은 apk 파일, 그 밖엔 릴리즈 화면 */
+  /** 휴대폰은 apk, 맥은 내 칩에 맞는 dmg, 그 밖엔 릴리즈 화면 */
   url: string
+  /** 앱이 직접 받아 열 수 있는 파일인가(맥 dmg) */
+  direct: boolean
 }
 
 /**
@@ -26,12 +28,15 @@ export function useUpdate(): Update | null {
   useEffect(() => {
     if ('pet' in window && navigator.userAgent.includes('Windows')) return
     const android = navigator.userAgent.includes('Android')
+    const mac = 'pet' in window && navigator.userAgent.includes('Mac')
     fetch(LATEST)
       .then((r) => (r.ok ? r.json() : null))
       .then((rel: { tag_name: string; html_url: string; assets: { name: string; browser_download_url: string }[] } | null) => {
         if (!rel || !isNewer(rel.tag_name, VERSION)) return
-        const apk = rel.assets.find((a) => a.name.endsWith('.apk'))
-        setFound({ version: rel.tag_name.replace(/^v/, ''), url: android && apk ? apk.browser_download_url : rel.html_url })
+        const file = (end: string) => rel.assets.find((a) => a.name.endsWith(end))?.browser_download_url
+        const dmg = mac ? file(`mac-${window.pet!.arch === 'arm64' ? 'arm64' : 'x64'}.dmg`) : undefined
+        const url = (android && file('.apk')) || dmg || rel.html_url
+        setFound({ version: rel.tag_name.replace(/^v/, ''), url, direct: !!dmg })
       })
       .catch(() => {})
   }, [])

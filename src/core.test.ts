@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { average, bubble, earnedToday, expectedOut, parse, perSecond, status, won, type Rec } from './core'
+import { average, bubble, earnedToday, workedMin, expectedOut, parse, perSecond, status, won, type Rec } from './core'
 
 const sched = { in: 9 * 60, out: 18 * 60 }
 const days = (outs: number[]): Rec[] =>
@@ -37,4 +37,11 @@ it('월급으로 초당·오늘 번 돈 계산(월급 ÷ 209시간)', () => {
   expect(earnedToday(salary, { date: '2026-12-04', in: 540, out: 600 }, now)).toBeCloseTo(10_000)
   expect(earnedToday(salary, undefined, now)).toBe(0)
   expect(won(30000.9)).toBe('30,000원')
+})
+
+it('일한 시간: 지금까지, 퇴근했으면 퇴근 시각까지', () => {
+  const now = new Date(2026, 11, 4, 12, 30, 0)
+  expect(workedMin({ date: '2026-12-04', in: 540 }, now)).toBe(210)
+  expect(workedMin({ date: '2026-12-04', in: 540, out: 1083 }, now)).toBe(543)
+  expect(workedMin(undefined, now)).toBe(0)
 })

@@ -83,11 +83,13 @@ export const MONTH_HOURS = 209
 /** 1초에 버는 돈(원) */
 export const perSecond = (salary: number) => salary / MONTH_HOURS / 3600
 
-/** 오늘 번 돈: 출근부터 지금까지(퇴근했으면 퇴근 시각까지). 초과 근무도 같은 시급으로 센다 */
-export function earnedToday(salary: number, rec: Rec | undefined, now: Date): number {
+/** 일한 분(소수): 출근부터 지금까지, 퇴근했으면 퇴근 시각까지. 출근 기록이 없으면 0 */
+export function workedMin(rec: Rec | undefined, now: Date): number {
   if (rec?.in === undefined) return 0
-  const end = rec.out ?? minuteOf(now) + now.getSeconds() / 60
-  return Math.max(0, (end - rec.in) * 60 * perSecond(salary))
+  return Math.max(0, (rec.out ?? minuteOf(now) + now.getSeconds() / 60) - rec.in)
 }
+
+/** 오늘 번 돈. 초과 근무도 같은 시급으로 센다 */
+export const earnedToday = (salary: number, rec: Rec | undefined, now: Date) => workedMin(rec, now) * 60 * perSecond(salary)
 
 export const won = (n: number) => `${Math.floor(n).toLocaleString('ko-KR')}원`

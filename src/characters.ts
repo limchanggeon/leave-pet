@@ -3,7 +3,7 @@ import catImg from './assets/pet/idle.png'
 import type { Phase } from './core'
 import type { Mood } from './Character'
 import { MochiSvg } from './MochiSvg'
-import { BunnySvg, ChickSvg, PenguinSvg, ShibaSvg } from './critters'
+import { BunnySvg, ChickSvg, DragonSvg, GhostSvg, PenguinSvg, PuppySvg, ShibaSvg, StarSvg, ToastSvg } from './critters'
 import type { Data } from './store'
 
 /** 눈 위치(그림 크기 대비 %). 있으면 그 자리에 눈꺼풀을 얹어 깜빡이게 한다. */
@@ -43,6 +43,11 @@ export const BUILTIN: Look[] = [
   { id: 'bunny', name: '솜 토끼', Svg: BunnySvg },
   { id: 'chick', name: '삐약 병아리', Svg: ChickSvg },
   { id: 'penguin', name: '아기 펭귄', Svg: PenguinSvg },
+  { id: 'star', name: '별가루 요정', Svg: StarSvg },
+  { id: 'toast', name: '식빵 고양이', Svg: ToastSvg },
+  { id: 'dragon', name: '방울 용', Svg: DragonSvg },
+  { id: 'ghost', name: '도토리 유령', Svg: GhostSvg },
+  { id: 'puppy', name: '꼬마 시바', Svg: PuppySvg },
 ]
 
 export const CUSTOM_ID = 'custom'

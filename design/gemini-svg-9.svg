@@ -1,0 +1,190 @@
+<svg id="pet-shiba" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220">
+  <defs>
+    <style>
+      .anim { transform-box: fill-box; }
+      
+      /* 기본 대기 (Idle) */
+      #root { transform-origin: 50% 88%; animation: shiba-breathe 2.2s ease-in-out infinite; }
+      #head-group { transform-origin: 50% 85%; animation: head-bob 2.2s ease-in-out infinite; }
+      #tail { transform-origin: 80% 75%; animation: tail-wag 0.9s ease-in-out infinite; }
+      .eye { transform-origin: 50% 50%; animation: blink 4s infinite; }
+
+      /* 걷기 (Walk) */
+      #pet-shiba.state-walk #root { animation: walk-bounce 0.4s ease-in-out infinite; }
+      #pet-shiba.state-walk #leg-fl { transform-origin: 50% 10%; animation: leg-swing-f 0.4s ease-in-out infinite; }
+      #pet-shiba.state-walk #leg-fr { transform-origin: 50% 10%; animation: leg-swing-b 0.4s ease-in-out infinite; }
+      #pet-shiba.state-walk #leg-bl { transform-origin: 50% 10%; animation: leg-swing-b 0.4s ease-in-out infinite; }
+      #pet-shiba.state-walk #leg-br { transform-origin: 50% 10%; animation: leg-swing-f 0.4s ease-in-out infinite; }
+
+      /* 반응/기쁨 (React) */
+      #pet-shiba.state-react #root { animation: happy-jump 0.55s cubic-bezier(0.28, 0.84, 0.42, 1) infinite; }
+
+      /* 상태별 레이어 전환 */
+      .pose-sleep, .pose-react, .mouth-walk { display: none; }
+      
+      #pet-shiba.state-walk .mouth-idle { display: none; }
+      #pet-shiba.state-walk .mouth-walk { display: block; }
+
+      #pet-shiba.state-sleep .pose-standing,
+      #pet-shiba.state-react .pose-standing { display: none; }
+      
+      #pet-shiba.state-sleep .pose-sleep { display: block; }
+      #pet-shiba.state-react .pose-react { display: block; }
+
+      @keyframes shiba-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.025, 0.97); } }
+      @keyframes head-bob { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(2px) rotate(1.5deg); } }
+      @keyframes tail-wag { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(16deg); } }
+      @keyframes blink { 0%, 92%, 96%, 100% { transform: scaleY(1); } 94%, 98% { transform: scaleY(0.1); } }
+      @keyframes walk-bounce { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+      @keyframes leg-swing-f { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(22deg); } }
+      @keyframes leg-swing-b { 0%, 100% { transform: rotate(22deg); } 50% { transform: rotate(-22deg); } }
+      @keyframes happy-jump { 0%, 100% { transform: translateY(0) scale(1.04, 0.94); } 45% { transform: translateY(-18px) scale(0.96, 1.05); } }
+    </style>
+  </defs>
+
+  
+  <ellipse cx="110" cy="192" rx="44" ry="7" fill="#3B2316" opacity="0.16" />
+
+  <g id="root" class="anim">
+    
+    
+    <g class="pose-standing">
+      
+      <g id="tail" class="anim">
+        <path d="M72,140 C50,140 42,118 58,108 C72,100 86,114 78,128 C73,136 62,130 64,122" fill="#E59A4C" stroke="#3B2316" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+
+      
+      <g id="leg-bl" class="anim">
+        <rect x="74" y="156" width="15" height="28" rx="7.5" fill="#D48438" stroke="#3B2316" stroke-width="3.8" />
+        <path d="M74,176 C74,184 89,184 89,176 Z" fill="#FFF8EE" />
+      </g>
+      <g id="leg-br" class="anim">
+        <rect x="116" y="156" width="15" height="28" rx="7.5" fill="#D48438" stroke="#3B2316" stroke-width="3.8" />
+        <path d="M116,176 C116,184 131,184 131,176 Z" fill="#FFF8EE" />
+      </g>
+
+      
+      <path d="M76,118 C66,130 66,158 78,166 C92,174 128,174 140,166 C150,158 148,130 138,118 Z" fill="#E59A4C" stroke="#3B2316" stroke-width="4" stroke-linejoin="round" />
+      
+      <path d="M98,128 C94,144 98,166 114,168 C130,166 134,144 130,128 Z" fill="#FFF8EE" />
+
+      
+      <g id="leg-fl" class="anim">
+        <rect x="92" y="160" width="16" height="30" rx="8" fill="#E59A4C" stroke="#3B2316" stroke-width="3.8" />
+        <path d="M92,180 C92,190 108,190 108,180 Z" fill="#FFF8EE" />
+      </g>
+      <g id="leg-fr" class="anim">
+        <rect x="124" y="160" width="16" height="30" rx="8" fill="#E59A4C" stroke="#3B2316" stroke-width="3.8" />
+        <path d="M124,180 C124,190 140,190 140,180 Z" fill="#FFF8EE" />
+      </g>
+
+      
+      <g id="head-group" class="anim">
+        
+        <path d="M76,74 L74,44 L98,62 Z" fill="#E59A4C" stroke="#3B2316" stroke-width="4" stroke-linejoin="round" />
+        <path d="M80,68 L79,51 L92,62 Z" fill="#F7D5B4" />
+        <path d="M148,74 L150,44 L126,62 Z" fill="#E59A4C" stroke="#3B2316" stroke-width="4" stroke-linejoin="round" />
+        <path d="M144,68 L145,51 L132,62 Z" fill="#F7D5B4" />
+
+        
+        <path d="M112,56 
+                 C136,56 154,72 154,94 
+                 C160,104 156,122 142,128 
+                 C128,134 96,134 82,128 
+                 C68,122 64,104 70,94 
+                 C70,72 88,56 112,56 Z" fill="#E59A4C" stroke="#3B2316" stroke-width="4" stroke-linejoin="round" />
+
+        
+        <path d="M71,102 C78,98 92,102 102,96 C108,92 116,92 122,96 C132,102 146,98 153,102 C156,114 146,126 134,130 C118,133 106,133 90,130 C78,126 68,114 71,102 Z" fill="#FFF8EE" />
+
+        
+        <ellipse cx="98" cy="82" rx="4.5" ry="3" fill="#FFF8EE" transform="rotate(-15 98 82)" />
+        <ellipse cx="126" cy="82" rx="4.5" ry="3" fill="#FFF8EE" transform="rotate(15 126 82)" />
+
+        
+        <ellipse cx="80" cy="110" rx="7" ry="4.5" fill="#F48C94" opacity="0.65" />
+        <ellipse cx="144" cy="110" rx="7" ry="4.5" fill="#F48C94" opacity="0.65" />
+
+        
+        <g class="eye anim">
+          <circle cx="94" cy="96" r="5" fill="#2A170E" />
+          <circle cx="92.5" cy="94.5" r="1.6" fill="#FFFFFF" />
+        </g>
+        <g class="eye anim">
+          <circle cx="130" cy="96" r="5" fill="#2A170E" />
+          <circle cx="128.5" cy="94.5" r="1.6" fill="#FFFFFF" />
+        </g>
+
+        
+        <ellipse cx="112" cy="104" rx="4.5" ry="3.2" fill="#2A170E" />
+        <path class="mouth-idle" d="M105,110 Q108.5,114 112,110 Q115.5,114 119,110" fill="none" stroke="#3B2316" stroke-width="2.8" stroke-linecap="round" />
+        
+        <g class="mouth-walk">
+          <path d="M105,110 Q108.5,114 112,110 Q115.5,114 119,110" fill="none" stroke="#3B2316" stroke-width="2.8" stroke-linecap="round" />
+          <path d="M109,112 C109,120 116,120 116,112 Z" fill="#FF7E8B" stroke="#3B2316" stroke-width="2.2" />
+        </g>
+      </g>
+    </g>
+
+    
+    <g class="pose-sleep">
+      
+      <path d="M62,156 C56,136 74,120 100,122 C122,124 148,136 154,158 C158,172 142,182 114,182 C84,182 66,174 62,156 Z" fill="#E59A4C" stroke="#3B2316" stroke-width="4" stroke-linejoin="round" />
+      
+      <path d="M74,166 C60,166 56,150 68,144 C78,140 86,150 80,158" fill="#E59A4C" stroke="#3B2316" stroke-width="3.8" stroke-linecap="round" />
+      
+      <path d="M74,132 Q94,116 114,128 L106,144 Q88,134 68,146 Z" fill="#5FA868" stroke="#3B2316" stroke-width="3.2" stroke-linejoin="round" />
+      <circle cx="95" cy="121" r="4" fill="#7BC484" stroke="#3B2316" stroke-width="2.8" />
+
+      
+      <path d="M98,134 C118,130 146,138 152,156 C156,168 144,180 124,180 C104,180 92,168 94,154 Z" fill="#E59A4C" stroke="#3B2316" stroke-width="4" stroke-linejoin="round" />
+      
+      <path d="M100,140 L90,152 L106,150 Z" fill="#D48438" stroke="#3B2316" stroke-width="3.5" stroke-linejoin="round" />
+      <path d="M144,142 L156,152 L140,152 Z" fill="#D48438" stroke="#3B2316" stroke-width="3.5" stroke-linejoin="round" />
+      
+      <path d="M96,162 C112,158 138,158 150,164 C146,176 134,180 122,180 C108,180 98,174 96,162 Z" fill="#FFF8EE" />
+      
+      <path d="M106,158 Q112,163 118,158" fill="none" stroke="#3B2316" stroke-width="2.8" stroke-linecap="round" />
+      <path d="M132,158 Q138,163 144,158" fill="none" stroke="#3B2316" stroke-width="2.8" stroke-linecap="round" />
+      <ellipse cx="125" cy="166" rx="4" ry="2.8" fill="#2A170E" />
+      <text x="154" y="122" fill="#3B2316" font-family="sans-serif" font-weight="bold" font-size="18">Zzz</text>
+    </g>
+
+    
+    <g class="pose-react">
+      
+      <path d="M134,148 C154,148 160,128 144,120 C132,114 120,126 128,138" fill="#E59A4C" stroke="#3B2316" stroke-width="4" stroke-linecap="round" />
+      
+      <path d="M84,122 L62,102 C56,96 64,88 72,94 L92,114" fill="#E59A4C" stroke="#3B2316" stroke-width="4" stroke-linecap="round" />
+      <circle cx="66" cy="97" r="3.5" fill="#F48C94" />
+      <path d="M136,122 L158,102 C164,96 156,88 148,94 L128,114" fill="#E59A4C" stroke="#3B2316" stroke-width="4" stroke-linecap="round" />
+      <circle cx="154" cy="97" r="3.5" fill="#F48C94" />
+
+      
+      <path d="M88,114 C82,134 84,160 94,168 C106,174 114,174 126,168 C136,160 138,134 132,114 Z" fill="#E59A4C" stroke="#3B2316" stroke-width="4" stroke-linejoin="round" />
+      <path d="M98,120 C94,140 96,162 110,166 C124,162 126,140 122,120 Z" fill="#FFF8EE" />
+
+      
+      <rect x="92" y="164" width="15" height="24" rx="7.5" fill="#FFF8EE" stroke="#3B2316" stroke-width="3.8" />
+      <rect x="116" y="154" width="15" height="22" rx="7.5" fill="#FFF8EE" stroke="#3B2316" stroke-width="3.8" transform="rotate(-15 123 165)" />
+
+      
+      <path d="M76,72 L74,42 L98,60 Z" fill="#E59A4C" stroke="#3B2316" stroke-width="4" stroke-linejoin="round" />
+      <path d="M144,72 L146,42 L122,60 Z" fill="#E59A4C" stroke="#3B2316" stroke-width="4" stroke-linejoin="round" />
+      <path d="M110,54 C134,54 152,70 152,92 C158,102 154,120 140,126 C126,132 94,132 80,126 C66,120 62,102 68,92 C68,70 86,54 110,54 Z" fill="#E59A4C" stroke="#3B2316" stroke-width="4" stroke-linejoin="round" />
+      <path d="M69,100 C76,96 90,100 100,94 C106,90 114,90 120,94 C130,100 144,96 151,100 C154,112 144,124 132,128 C116,131 104,131 88,128 C76,124 66,112 69,100 Z" fill="#FFF8EE" />
+      <ellipse cx="96" cy="80" rx="4.5" ry="3" fill="#FFF8EE" transform="rotate(-15 96 80)" />
+      <ellipse cx="124" cy="80" rx="4.5" ry="3" fill="#FFF8EE" transform="rotate(15 124 80)" />
+      <ellipse cx="78" cy="108" rx="7" ry="4.5" fill="#F48C94" opacity="0.7" />
+      <ellipse cx="142" cy="108" rx="7" ry="4.5" fill="#F48C94" opacity="0.7" />
+
+      
+      <path d="M87,96 Q93,89 99,96" fill="none" stroke="#2A170E" stroke-width="3.2" stroke-linecap="round" />
+      <path d="M121,96 Q127,89 133,96" fill="none" stroke="#2A170E" stroke-width="3.2" stroke-linecap="round" />
+      <ellipse cx="110" cy="102" rx="4.2" ry="3" fill="#2A170E" />
+      <path d="M102,108 Q110,122 118,108 Z" fill="#FF7E8B" stroke="#3B2316" stroke-width="2.5" />
+    </g>
+
+  </g>
+</svg>

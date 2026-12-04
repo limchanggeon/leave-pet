@@ -1,0 +1,92 @@
+<svg id="pet-breadcat" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220">
+  <defs>
+    <style>
+      .anim { transform-box: fill-box; }
+      #root { transform-origin: 50% 88%; animation: engine-idle 0.6s ease-in-out infinite; }
+      #plug-tail { transform-origin: 95% 80%; animation: tail-sway 1.6s ease-in-out infinite; }
+      .wheel { transform-origin: 50% 50%; }
+
+      #pet-breadcat.state-walk #root { animation: drive-bounce 0.35s ease-in-out infinite; }
+      #pet-breadcat.state-walk .wheel { animation: wheel-spin 0.6s linear infinite; }
+      #pet-breadcat.state-sleep #root { transform: translateY(10px) scale(1.03, 0.94); animation: none; }
+      #pet-breadcat.state-react #root { animation: react-hop 0.5s ease-in-out infinite; }
+
+      .led-walk, .led-sleep, .led-react { display: none; }
+      #pet-breadcat.state-walk .led-idle,
+      #pet-breadcat.state-sleep .led-idle,
+      #pet-breadcat.state-react .led-idle { display: none; }
+      #pet-breadcat.state-walk .led-walk { display: block; }
+      #pet-breadcat.state-sleep .led-sleep { display: block; }
+      #pet-breadcat.state-react .led-react { display: block; }
+
+      @keyframes engine-idle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+      @keyframes drive-bounce { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-4px) rotate(1.5deg); } }
+      @keyframes react-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+      @keyframes tail-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(10deg); } }
+      @keyframes wheel-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    </style>
+  </defs>
+
+  <ellipse cx="112" cy="182" rx="56" ry="8" fill="#2A211C" opacity="0.16" />
+
+  <g id="root" class="anim">
+    
+    <g id="plug-tail" class="anim">
+      <path d="M64,138 C42,138 38,114 42,96" fill="none" stroke="#2A211C" stroke-width="5" stroke-linecap="round" />
+      <rect x="33" y="82" width="18" height="15" rx="3" fill="#5C6370" stroke="#2A211C" stroke-width="3.5" />
+      <line x1="38" y1="82" x2="38" y2="73" stroke="#2A211C" stroke-width="3.5" stroke-linecap="round" />
+      <line x1="46" y1="82" x2="46" y2="73" stroke="#2A211C" stroke-width="3.5" stroke-linecap="round" />
+    </g>
+
+    
+    <g class="wheel anim" transform="translate(80, 166)">
+      <circle cx="0" cy="0" r="12" fill="#4A4E58" stroke="#2A211C" stroke-width="3.5" />
+      <circle cx="0" cy="0" r="4" fill="#A0A6B5" />
+    </g>
+    <g class="wheel anim" transform="translate(144, 166)">
+      <circle cx="0" cy="0" r="12" fill="#4A4E58" stroke="#2A211C" stroke-width="3.5" />
+      <circle cx="0" cy="0" r="4" fill="#A0A6B5" />
+    </g>
+
+    
+    <path d="M66,84 C60,72 72,62 88,64 L138,64 C154,62 166,72 160,84 L160,154 C160,162 152,166 144,166 L78,166 C70,166 64,162 64,154 Z" fill="#D48B45" stroke="#2A211C" stroke-width="4" stroke-linejoin="round" />
+    
+    <path d="M96,86 C90,74 102,64 116,66 L146,66 C160,64 170,74 164,86 L164,154 C164,162 158,166 150,166 L104,166 C96,166 92,162 92,154 Z" fill="#F2C68D" stroke="#2A211C" stroke-width="4" stroke-linejoin="round" />
+
+    
+    <path d="M100,66 L104,46 L118,62 Z" fill="#5C6370" stroke="#2A211C" stroke-width="3.5" stroke-linejoin="round" />
+    <path d="M158,66 L154,46 L140,62 Z" fill="#5C6370" stroke="#2A211C" stroke-width="3.5" stroke-linejoin="round" />
+    <path d="M98,92 C98,58 160,58 160,92" fill="none" stroke="#4A4E58" stroke-width="6" stroke-linecap="round" />
+    <rect x="86" y="88" width="12" height="26" rx="6" fill="#5C6370" stroke="#2A211C" stroke-width="3.5" />
+
+    
+    <rect x="98" y="80" width="62" height="58" rx="10" fill="#4A4E58" stroke="#2A211C" stroke-width="3.8" />
+    <rect x="104" y="86" width="50" height="46" rx="6" fill="#1D2B22" stroke="#2A211C" stroke-width="2.5" />
+
+    
+    <g class="led-idle" fill="none" stroke="#64F58D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M113,104 L118,98 L123,104" />
+      <path d="M135,104 L140,98 L145,104" />
+      <path d="M123,115 Q129,121 135,115" />
+    </g>
+
+    
+    <g class="led-walk" fill="#64F58D">
+      <rect x="115" y="100" width="5" height="8" rx="1" />
+      <rect x="138" y="100" width="5" height="8" rx="1" />
+      <rect x="125" y="116" width="8" height="3.5" rx="1" />
+    </g>
+
+    
+    <g class="led-sleep">
+      <text x="113" y="114" fill="#64F58D" font-family="monospace" font-weight="bold" font-size="16">Zzz</text>
+    </g>
+
+    
+    <g class="led-react">
+      <polygon points="118,95 120,100 125,100 121,103 122,108 118,105 114,108 115,103 111,100 116,100" fill="#FFE05D" />
+      <polygon points="140,95 142,100 147,100 143,103 144,108 140,105 136,108 137,103 133,100 138,100" fill="#FFE05D" />
+      <polygon points="124,113 134,113 129,121" fill="#64F58D" />
+    </g>
+  </g>
+</svg>

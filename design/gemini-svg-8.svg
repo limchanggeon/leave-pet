@@ -1,0 +1,88 @@
+<svg id="pet-ghostacorn" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220">
+  <defs>
+    <style>
+      .anim { transform-box: fill-box; }
+      #root { transform-origin: 50% 60%; animation: ghost-float 2.4s ease-in-out infinite; }
+      #acorn-hat { transform-origin: 50% 80%; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+      #pet-ghostacorn.state-walk #root { animation: ghost-dash 0.7s ease-in-out infinite; }
+      #pet-ghostacorn.state-sleep #root { transform: translateY(16px); animation: none; }
+      #pet-ghostacorn.state-react #root { animation: ghost-surprise 0.55s ease-in-out infinite; }
+      #pet-ghostacorn.state-react #acorn-hat { transform: translateY(-22px) rotate(-14deg); }
+
+      .face-walk, .face-sleep, .face-react, #leaf-blanket { display: none; }
+      #pet-ghostacorn.state-walk .face-idle,
+      #pet-ghostacorn.state-sleep .face-idle,
+      #pet-ghostacorn.state-react .face-idle { display: none; }
+      #pet-ghostacorn.state-walk .face-walk { display: block; }
+      #pet-ghostacorn.state-sleep .face-sleep,
+      #pet-ghostacorn.state-sleep #leaf-blanket { display: block; }
+      #pet-ghostacorn.state-react .face-react { display: block; }
+
+      @keyframes ghost-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+      @keyframes ghost-dash { 0%, 100% { transform: translateY(0) rotate(8deg); } 50% { transform: translateY(-8px) rotate(14deg); } }
+      @keyframes ghost-surprise { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-14px) scale(0.95, 1.06); } }
+    </style>
+  </defs>
+
+  <ellipse cx="110" cy="186" rx="34" ry="6" fill="#2E293A" opacity="0.16" />
+
+  <g id="root" class="anim">
+    
+    <path d="M74,94 
+             C74,68 146,68 146,94 
+             C146,104 148,112 158,108 
+             C166,105 168,116 158,122 
+             C150,126 146,126 146,136 
+             C146,154 134,166 112,166 
+             C94,166 80,162 72,154 
+             C80,152 84,144 82,134 
+             C78,126 72,126 64,122 
+             C54,116 56,105 64,108 
+             C72,112 74,104 74,94 Z" fill="#F7F9FC" stroke="#2B2836" stroke-width="4" stroke-linejoin="round" />
+
+    
+    <g id="acorn-hat" class="anim">
+      <path d="M110,56 Q110,44 115,40" fill="none" stroke="#2B2836" stroke-width="4.5" stroke-linecap="round" />
+      <path d="M70,88 C70,58 150,58 150,88 C150,96 70,96 70,88 Z" fill="#8D5B3C" stroke="#2B2836" stroke-width="4" stroke-linejoin="round" />
+      
+      <path d="M84,68 L104,90 M102,62 L124,90 M122,64 L138,86 M136,68 L116,90 M118,62 L96,90 M98,64 L82,86" stroke="#633D26" stroke-width="2" stroke-linecap="round" />
+    </g>
+
+    
+    <g class="face-idle">
+      <path d="M90,112 Q95,106 100,112" fill="none" stroke="#2B2836" stroke-width="3" stroke-linecap="round" />
+      <path d="M120,112 Q125,106 130,112" fill="none" stroke="#2B2836" stroke-width="3" stroke-linecap="round" />
+      <path d="M105,118 Q110,126 115,118 Z" fill="#FF8A9B" stroke="#2B2836" stroke-width="2.2" />
+    </g>
+
+    
+    <g class="face-walk">
+      <path d="M90,108 L98,112 L90,116" fill="none" stroke="#2B2836" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M130,108 L122,112 L130,116" fill="none" stroke="#2B2836" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M106,120 Q110,124 114,120" fill="none" stroke="#2B2836" stroke-width="2.8" stroke-linecap="round" />
+    </g>
+
+    
+    <g class="face-sleep">
+      <path d="M90,113 Q95,118 100,113" fill="none" stroke="#2B2836" stroke-width="2.8" stroke-linecap="round" />
+      <path d="M120,113 Q125,118 130,113" fill="none" stroke="#2B2836" stroke-width="2.8" stroke-linecap="round" />
+      <text x="148" y="74" fill="#5A6B47" font-family="sans-serif" font-weight="bold" font-size="16">Zzz</text>
+    </g>
+
+    
+    <g id="leaf-blanket">
+      <path d="M62,136 C82,122 138,122 158,136 C154,158 134,168 110,168 C86,168 66,158 62,136 Z" fill="#6B8E4E" stroke="#2B2836" stroke-width="3.8" stroke-linejoin="round" />
+      <path d="M74,146 L146,146 M96,134 L104,146 M124,134 L116,146" fill="none" stroke="#466130" stroke-width="2.5" stroke-linecap="round" />
+    </g>
+
+    
+    <g class="face-react">
+      <circle cx="95" cy="112" r="4.5" fill="#2B2836" />
+      <circle cx="93.5" cy="110.5" r="1.5" fill="#FFFFFF" />
+      <circle cx="125" cy="112" r="4.5" fill="#2B2836" />
+      <circle cx="123.5" cy="110.5" r="1.5" fill="#FFFFFF" />
+      <path d="M104,118 Q110,128 116,118 Z" fill="#FF8A9B" stroke="#2B2836" stroke-width="2.2" />
+    </g>
+  </g>
+</svg>

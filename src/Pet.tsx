@@ -64,14 +64,15 @@ export function Pet() {
   const s = status(data.schedule, data.recs, now)
   const latest = useRef(s)
   latest.current = s
-  // 월급을 넣었으면 혼잣말에 오늘 번 돈도 섞는다
-  const money = useRef<string | null>(null)
-  const worked = useRef<string | null>(null)
+
+  // 기본 말풍선은 6초마다 돌아간다: 퇴근까지 남은 시간 → 근무한 시간 → 번 돈(월급을 넣었으면). 번 돈은 1초마다 오른다
   const todayRec = data.recs.find((r) => r.date === dayKey(now))
-  money.current = data.salary && s.phase !== 'before' ? won(earnedToday(data.salary, todayRec, now)) : null
-  // 일한 시간도 혼잣말에 섞는다(30분 넘게 일했을 때부터)
   const w = Math.floor(workedMin(todayRec, now))
-  worked.current = w >= 30 ? leftText(w) : null
+  const done = s.phase === 'done'
+  const info = [bubble(s)]
+  if (w > 0) info.push(done ? `오늘 ${leftText(w)} 근무했어` : `${leftText(w)}째 근무 중`)
+  if (w > 0 && data.salary) info.push(`${done ? '오늘' : '지금까지'} ${won(earnedToday(data.salary, todayRec, now))} 벌었어`)
+  const main = info[Math.floor(now.getTime() / 6000) % info.length]
 
   // 쉬는 동안 6~12초마다 동작 하나. 걷거나 손에 잡혀 있을 땐 하지 않는다
   useEffect(() => {
@@ -93,20 +94,7 @@ export function Pet() {
     const next = () => {
       t = window.setTimeout(() => {
         const { phase, left } = latest.current
-        const m = money.current
-        const wk = worked.current
-        const roll = Math.random()
-        setChat(
-          wk && roll < 0.25
-            ? phase === 'done'
-              ? `오늘 ${wk} 일했어!`
-              : pick([`벌써 ${wk} 일했어!`, `${wk}째 일하는 중`])
-            : m && roll < 0.5
-            ? phase === 'done'
-              ? `오늘 ${m} 벌었어!`
-              : pick([`지금까지 ${m} 벌었어!`, `벌써 ${m}!`, `${m} 벌었다~`])
-            : pick(chatLines(phase, left, new Date())),
-        )
+        setChat(pick(chatLines(phase, left, new Date())))
         t = window.setTimeout(() => (setChat(null), next()), 5000)
       }, 20000 + Math.random() * 25000)
     }
@@ -194,7 +182,7 @@ export function Pet() {
 
   return (
     <div className={`pet${motion}`}>
-      <div className={`pet__bubble is-${line || chat ? 'chat' : s.phase}`}>{line ?? chat ?? bubble(s)}</div>
+      <div className={`pet__bubble is-${line || chat ? 'chat' : s.phase}`}>{line ?? chat ?? main}</div>
       {/* 잡는 곳은 캐릭터 몸만. 나머지 투명한 곳은 클릭이 뒤 화면으로 통과한다(electron/main.cjs) */}
       <div
         className="pet__stage"

@@ -207,7 +207,7 @@ export function Pet() {
           </span>
         )}
         {/* 놀라 뛸 땐 놀란 눈, 나머지 반응은 > < 눈 */}
-        <Character dir={dir} phase={s.phase} mood={mood === 'poke' && react === 'jump' ? 'held' : mood} look={lookOf(data)} />
+        <Character dir={dir} phase={s.phase} mood={mood === 'poke' && react === 'jump' ? 'held' : mood} walking={walking} look={lookOf(data)} />
       </div>
     </div>
   )

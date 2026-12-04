@@ -1,18 +1,10 @@
 import type { ComponentType } from 'react'
-import catImg from './assets/pet/idle.png'
 import type { Phase } from './core'
 import type { Mood } from './Character'
 import { MochiSvg } from './MochiSvg'
-import { BunnySvg, ChickSvg, DragonSvg, GhostSvg, PenguinSvg, PuppySvg, ShibaSvg, StarSvg, ToastSvg } from './critters'
+import { DragonArt, GhostArt, PuppyArt, StarArt, ToastArt } from './art'
+import { BunnySvg, ChickSvg, PenguinSvg, ShibaSvg } from './critters'
 import type { Data } from './store'
-
-/** 눈 위치(그림 크기 대비 %). 있으면 그 자리에 눈꺼풀을 얹어 깜빡이게 한다. */
-export interface Eye {
-  x: number
-  y: number
-  w: number
-  h: number
-}
 
 export interface Look {
   id: string
@@ -20,34 +12,23 @@ export interface Look {
   /** 그림 파일. 코드로 그린 캐릭터(Svg)면 없다 */
   src?: string
   /** 코드로 그린 캐릭터: 상태·손길마다 표정이 바뀐다 */
-  Svg?: ComponentType<{ phase: Phase; mood?: Mood }>
-  eyes?: Eye[]
-  /** 눈꺼풀 색 = 얼굴 색 */
-  lid?: string
+  Svg?: ComponentType<{ phase: Phase; mood?: Mood; walking?: boolean }>
+  /** 시안 그대로 옮긴 캐릭터(art.tsx): 초과 근무·퇴근 표정이 없어 머리 위 표시를 같이 쓴다 */
+  art?: true
 }
 
-/** 기본 캐릭터 목록. 새 캐릭터는 그림을 src/assets/pet/ 에 넣고 여기 한 줄 더한다. */
+/** 기본 캐릭터 목록. 새 캐릭터는 critters.tsx 에 그리고 여기 한 줄 더한다. 첫 캐릭터가 기본값. */
 export const BUILTIN: Look[] = [
-  {
-    id: 'cat',
-    name: '찹쌀떡 고양이',
-    src: catImg,
-    eyes: [
-      { x: 66.6, y: 33.3, w: 5.6, h: 6 },
-      { x: 87.7, y: 31.2, w: 5.2, h: 5.8 },
-    ],
-    lid: '#FFF7E7',
-  },
   { id: 'mochi', name: '말랑 고양이', Svg: MochiSvg },
   { id: 'shiba', name: '시바 강아지', Svg: ShibaSvg },
   { id: 'bunny', name: '솜 토끼', Svg: BunnySvg },
   { id: 'chick', name: '삐약 병아리', Svg: ChickSvg },
   { id: 'penguin', name: '아기 펭귄', Svg: PenguinSvg },
-  { id: 'star', name: '별가루 요정', Svg: StarSvg },
-  { id: 'toast', name: '식빵 고양이', Svg: ToastSvg },
-  { id: 'dragon', name: '방울 용', Svg: DragonSvg },
-  { id: 'ghost', name: '도토리 유령', Svg: GhostSvg },
-  { id: 'puppy', name: '꼬마 시바', Svg: PuppySvg },
+  { id: 'star', name: '별가루 요정', Svg: StarArt, art: true },
+  { id: 'toast', name: '식빵 고양이', Svg: ToastArt, art: true },
+  { id: 'dragon', name: '방울 용', Svg: DragonArt, art: true },
+  { id: 'ghost', name: '도토리 유령', Svg: GhostArt, art: true },
+  { id: 'puppy', name: '꼬마 시바', Svg: PuppyArt, art: true },
 ]
 
 export const CUSTOM_ID = 'custom'

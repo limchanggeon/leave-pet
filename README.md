@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/limchanggeon/leave-pet/releases/latest"><b>다운로드</b></a>
+  <a href="https://limchanggeon.github.io/leave-pet/"><b>다운로드 페이지</b></a>
   &nbsp;·&nbsp; Windows &nbsp;·&nbsp; macOS &nbsp;·&nbsp; Android
 </p>
 

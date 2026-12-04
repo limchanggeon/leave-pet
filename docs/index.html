@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>퇴근펫 — 퇴근까지 남은 시간을 알려주는 펫</title>
+<meta name="description" content="화면 아래를 돌아다니며 퇴근까지 남은 시간을 알려주는 펫. Windows, Mac, Android.">
+<meta property="og:image" content="hero.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --bg: #eef4ff; --ink: #3b3550; --soft: #8a86a0; --pink: #ff8fa3; --blue: #7eb6ff; --line: #e3e9f6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 48px 20px 64px; }
+  .hero { width: 100%; display: block; border-radius: 24px; }
+  h1 { margin: 32px 0 8px; font-size: clamp(2.4rem, 7vw, 3.4rem); font-weight: 800; text-align: center; letter-spacing: -0.02em; }
+  .lead { margin: 0; text-align: center; font-size: 1.15rem; color: var(--soft); font-weight: 600; }
+  .ver { margin: 10px 0 0; text-align: center; font-size: 0.9rem; color: var(--soft); }
+  .dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 36px 0 12px; }
+  .dl a { display: flex; flex-direction: column; gap: 4px; padding: 20px; border-radius: 20px; background: #fff; border: 2px solid var(--line); color: var(--ink); text-decoration: none; transition: transform .15s, border-color .15s; }
+  .dl a:hover { transform: translateY(-2px); border-color: var(--blue); }
+  .dl a.is-mine { border-color: var(--pink); }
+  .dl b { font-size: 1.2rem; }
+  .dl span { font-size: 0.9rem; color: var(--soft); }
+  .dl a.is-mine span::after { content: ' · 내 기기'; color: var(--pink); font-weight: 700; }
+  .all { display: block; text-align: center; color: var(--soft); font-size: 0.9rem; }
+  section { margin-top: 56px; }
+  h2 { font-size: 1.4rem; margin: 0 0 14px; }
+  .card { background: #fff; border-radius: 20px; padding: 20px 24px; }
+  .card p { margin: 6px 0; line-height: 1.6; }
+  .faces { width: 100%; display: block; border-radius: 20px; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .steps .card b { display: block; margin-bottom: 4px; }
+  footer { margin-top: 56px; text-align: center; font-size: 0.85rem; color: var(--soft); }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <img class="hero" src="hero.png" alt="화면 아래를 돌아다니며 말풍선으로 퇴근 시간을 알려주는 펫들">
+  <h1>퇴근펫</h1>
+  <p class="lead">화면 아래를 돌아다니며 퇴근까지 남은 시간을 알려주는 펫</p>
+  <p class="ver" id="ver">&nbsp;</p>
+
+  <!-- 버튼은 최신 릴리즈의 파일로 바뀐다. 못 찾으면 릴리즈 화면으로 간다 -->
+  <div class="dl">
+    <a data-os="win" data-match="win-x64.exe" href="https://github.com/limchanggeon/leave-pet/releases/latest"><b>Windows</b><span>설치 파일 (.exe)</span></a>
+    <a data-os="mac" data-match="mac-arm64.dmg" href="https://github.com/limchanggeon/leave-pet/releases/latest"><b>Mac</b><span>M1 이후 (.dmg)</span></a>
+    <a data-match="mac-x64.dmg" href="https://github.com/limchanggeon/leave-pet/releases/latest"><b>Mac</b><span>인텔 (.dmg)</span></a>
+    <a data-os="android" data-match="android.apk" href="https://github.com/limchanggeon/leave-pet/releases/latest"><b>Android</b><span>앱 파일 (.apk)</span></a>
+  </div>
+  <a class="all" href="https://github.com/limchanggeon/leave-pet/releases">지난 버전 보기</a>
+
+  <section>
+    <h2>쓰는 법</h2>
+    <div class="steps">
+      <div class="card"><b>1. 출근·퇴근 버튼</b>대시보드에서 출근할 때, 퇴근할 때 누릅니다.</div>
+      <div class="card"><b>2. 남은 시간 알림</b>펫이 말풍선으로 퇴근까지 남은 시간을 알려줍니다.</div>
+      <div class="card"><b>3. 내 퇴근 시각 학습</b>7일 넘게 쌓이면 평소 실제 퇴근 시각에 맞춰 알려줍니다.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>캐릭터</h2>
+    <img class="faces" src="faces.png" alt="시바 강아지 표정: 근무 중, 출근 전, 초과 근무, 퇴근, 콕 찌르면, 들어 올리면">
+    <p class="ver">고양이 둘, 강아지, 토끼, 병아리, 펭귄 중에서 고르거나 내 그림을 올릴 수 있어요</p>
+  </section>
+
+  <section>
+    <h2>처음 열 때</h2>
+    <div class="card">
+      <p><b>Windows</b> — 'PC 보호' 창이 뜨면 <b>추가 정보 → 실행</b></p>
+      <p><b>Mac</b> — 막히면 <b>시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기</b></p>
+      <p><b>Android</b> — '출처를 알 수 없는 앱' 설치를 허용</p>
+      <p>새 버전이 나오면 Windows는 알아서 업데이트되고, Mac·Android는 대시보드에 알림이 떠요. 업데이트해도 기록은 남아요.</p>
+    </div>
+  </section>
+
+  <footer>Made by Changgeon Lim · <a href="https://github.com/limchanggeon/leave-pet">GitHub</a></footer>
+</main>
+<script>
+  // 내 기기 버튼 강조
+  const ua = navigator.userAgent
+  const mine = /Android/.test(ua) ? 'android' : /Windows/.test(ua) ? 'win' : /Mac/.test(ua) ? 'mac' : ''
+  document.querySelector(`[data-os="${mine}"]`)?.classList.add('is-mine')
+
+  // 최신 릴리즈 파일로 버튼 연결
+  fetch('https://api.github.com/repos/limchanggeon/leave-pet/releases/latest')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((rel) => {
+      if (!rel) return
+      document.getElementById('ver').textContent = `최신 버전 ${rel.tag_name.replace(/^v/, '')}`
+      for (const a of document.querySelectorAll('[data-match]')) {
+        const f = rel.assets.find((x) => x.name.endsWith(a.dataset.match))
+        if (f) a.href = f.browser_download_url
+      }
+    })
+    .catch(() => {})
+</script>
+</body>
+</html>

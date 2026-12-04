@@ -15,6 +15,8 @@ let dash = null
 /** 잡혀 있거나 떨어지는 중에는 돌아다니지 않는다 */
 let held = false
 let falling = false
+/** 길게 눌러 재우면 깰 때까지 제자리에 있는다 */
+let napping = false
 
 function load(win, hash) {
   if (DEV) win.loadURL(`${DEV}#${hash}`)
@@ -74,7 +76,7 @@ function wander() {
     const [x, py] = pet.getPosition()
     const y = area.y + area.height - PET_H
     const now = Date.now()
-    if (held || falling) return (trip = null), (fx = null), (restUntil = now + 1500), setGait(0)
+    if (held || falling || napping) return (trip = null), (fx = null), (restUntil = now + 1500), setGait(0)
     const min = area.x
     const max = area.x + area.width - PET_W
     // 쉬는 중에도 늘 화면 안·바닥에 있게: 모니터를 빼거나 해상도·독 크기가 바뀌면 안으로 돌아온다
@@ -116,6 +118,7 @@ function wander() {
 }
 
 ipcMain.on('pet:dashboard', openDashboard)
+ipcMain.on('pet:nap', (_e, on) => (napping = !!on))
 
 /**
  * 맥: 새 버전 dmg 를 '다운로드' 폴더에 받아 바로 연다(설치 창). 우리 릴리즈 파일만 받는다.
@@ -154,25 +157,41 @@ ipcMain.on('pet:drag', (_e, dx, dy) => {
   pet.setPosition(Math.min(Math.max(nx, b.x), b.x + b.width - PET_W), Math.min(Math.max(ny, b.y), b.y + b.height - PET_H))
 })
 
-// 놓으면 바닥(작업 영역 아래)까지 떨어지고, 닿으면 화면에 착지를 알린다
-ipcMain.on('pet:drop', () => {
+// 놓으면 바닥(작업 영역 아래)까지 떨어지고, 닿으면 화면에 착지를 알린다.
+// 세게 던졌으면(vx, vy: 놓는 순간 속도, 16ms 당 px) 날아가서 벽에 튕기고 바닥에서 통통 튄다
+ipcMain.on('pet:drop', (_e, vx0, vy0) => {
   if (!pet || pet.isDestroyed()) return
+  const speed = (n) => (Number.isFinite(n) ? Math.max(-60, Math.min(60, n)) : 0)
+  let vx = speed(vx0)
+  let v = speed(vy0)
+  const thrown = vx !== 0 || v !== 0
+  let bounces = 0
   held = false
   falling = true
-  let v = 0
   const fall = setInterval(() => {
     const area = screen.getDisplayMatching(pet.getBounds()).workArea
     const floor = area.y + area.height - PET_H
+    const right = area.x + area.width - PET_W
     const [x, y] = pet.getPosition()
     v += 1.6
-    const ny = Math.min(floor, y + v)
-    const nx = Math.min(Math.max(x, area.x), area.x + area.width - PET_W)
-    pet.setPosition(Math.round(nx), Math.round(ny))
-    if (ny >= floor) {
-      clearInterval(fall)
-      falling = false
-      pet.webContents.send('pet:landed')
+    let nx = x + vx
+    if (nx < area.x || nx > right) {
+      nx = Math.min(Math.max(nx, area.x), right)
+      vx = -vx * 0.6
     }
+    let ny = Math.min(floor, y + v)
+    if (ny < area.y) (ny = area.y), (v = 0)
+    pet.setPosition(Math.round(nx), Math.round(ny))
+    if (ny < floor) return
+    if (thrown && v > 8 && bounces < 3) {
+      v = -v * 0.45
+      vx *= 0.7
+      bounces++
+      return
+    }
+    clearInterval(fall)
+    falling = false
+    pet.webContents.send('pet:landed')
   }, 16)
 })
 

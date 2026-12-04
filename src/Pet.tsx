@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { bubble, dayKey, earnedToday, leftText, status, won, workedMin, type Phase } from './core'
-import { chatLines, DIZZY_CLICKS, DIZZY_LINES, pick, REACTIONS, SHAKE_FLIPS, SHAKE_LINES, STUN_LINES, type Reaction } from './lines'
+import { chatLines, DIZZY_CLICKS, DIZZY_LINES, FRIDAY_LINES, NAP_LINE, pick, REACTIONS, secretLine, SHAKE_FLIPS, SHAKE_LINES, STUN_LINES, THROW_LINES, WAKE_LINES, type Reaction } from './lines'
 import { useData } from './store'
 import { Character, type Mood } from './Character'
 import { lookOf } from './characters'
@@ -13,7 +13,9 @@ declare global {
       /** 0 쉬기, 1 걷기, 2 종종걸음 */
       onWalk: (cb: (gait: number) => void) => void
       drag: (dx: number, dy: number) => void
-      drop: () => void
+      /** 놓기. 세게 던졌으면 그 속도(16ms 당 px) */
+      drop: (vx?: number, vy?: number) => void
+      nap: (on: boolean) => void
       openDashboard: () => void
       hover: (on: boolean) => void
       arch: string
@@ -33,6 +35,8 @@ const ACTS = {
   done: ['wiggle', 'wiggle', 'hop', 'spin'],
 } as const satisfies Record<Phase, readonly string[]>
 type Act = (typeof ACTS)[Phase][number]
+
+const CONFETTI = ['#ff6b8a', '#ffd25c', '#7eb6ff', '#7ee3b2', '#c59bff', '#ffa24c', '#ff6b8a', '#ffd25c', '#7eb6ff', '#7ee3b2', '#c59bff', '#ffa24c']
 
 /**
  * 화면을 돌아다니는 펫. 창을 움직이는 일은 Electron 메인 프로세스가 하고, 여기선 그리기와 손길만 받는다.
@@ -54,6 +58,14 @@ export function Pet() {
   const shake = useRef({ lastDx: 0, flips: [] as number[], shaken: false })
   const press = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const timer = useRef<number>(0)
+  const dblTimer = useRef<number>(0)
+  // 이스터에그: 길게 누르면 낮잠, 세게 던지면 날아감, 금요일 퇴근하면 파티
+  const [nap, setNap] = useState(false)
+  const napTimer = useRef<number>(0)
+  const napJustStarted = useRef(false)
+  const thrown = useRef(false)
+  const trail = useRef<{ t: number; x: number; y: number }[]>([])
+  const [party, setParty] = useState(false)
 
   useEffect(() => {
     window.pet?.onDir(setDir)
@@ -72,11 +84,29 @@ export function Pet() {
   const info = [bubble(s)]
   if (w > 0) info.push(done ? `오늘 ${leftText(w)} 근무했어` : `${leftText(w)}째 근무 중`)
   if (w > 0 && data.salary) info.push(`${done ? '오늘' : '지금까지'} ${won(earnedToday(data.salary, todayRec, now))} 벌었어`)
-  const main = info[Math.floor(now.getTime() / 6000) % info.length]
+  const main = secretLine(now) ?? info[Math.floor(now.getTime() / 6000) % info.length]
+
+  // 금요일에 퇴근하는 순간 파티. 이미 퇴근한 채로 켜면 하지 않는다
+  const prevPhase = useRef(s.phase)
+  useEffect(() => {
+    const was = prevPhase.current
+    prevPhase.current = s.phase
+    if (was === 'done' || s.phase !== 'done' || now.getDay() !== 5) return
+    setNap(false)
+    setReact('wiggle')
+    setMood('poke')
+    setLine(pick(FRIDAY_LINES))
+    setParty(true)
+    settle(5000)
+    const t = window.setTimeout(() => setParty(false), 5000)
+    return () => clearTimeout(t)
+  }, [s.phase])
+
+  useEffect(() => window.pet?.nap(nap), [nap])
 
   // 쉬는 동안 6~12초마다 동작 하나. 걷거나 손에 잡혀 있을 땐 하지 않는다
   useEffect(() => {
-    if (walking || mood) return
+    if (walking || mood || nap) return
     let t = 0
     const next = () => {
       t = window.setTimeout(() => {
@@ -86,7 +116,7 @@ export function Pet() {
     }
     next()
     return () => (clearTimeout(t), setAct(null))
-  }, [walking, mood])
+  }, [walking, mood, nap])
 
   // 20~45초마다 5초 동안 혼잣말. 남은 시간 말풍선이 기본이고 혼잣말은 가끔만
   useEffect(() => {
@@ -104,6 +134,14 @@ export function Pet() {
 
   // 착지. 마구 흔들렸으면 스턴: 별이 돌고 비틀거린다
   function land() {
+    if (thrown.current && !shake.current.shaken) {
+      thrown.current = false
+      setMood('land')
+      setLine(pick(THROW_LINES))
+      settle(1800)
+      return
+    }
+    thrown.current = false
     if (shake.current.shaken) {
       shake.current.shaken = false
       setMood('stun')
@@ -124,8 +162,19 @@ export function Pet() {
   }
 
   const onDown = (e: React.PointerEvent) => {
+    clearTimeout(dblTimer.current)
     e.currentTarget.setPointerCapture(e.pointerId)
     press.current = { x: e.screenX, y: e.screenY, moved: false }
+    trail.current = [{ t: e.timeStamp, x: e.screenX, y: e.screenY }]
+    // 3초 동안 꾹 누르고 있으면 낮잠(이미 자고 있으면 누르기로 깨운다)
+    clearTimeout(napTimer.current)
+    if (!nap)
+      napTimer.current = window.setTimeout(() => {
+        napJustStarted.current = true
+        setNap(true)
+        setMood(null)
+        setLine(null)
+      }, 3000)
   }
   const onMove = (e: React.PointerEvent) => {
     const p = press.current
@@ -133,8 +182,11 @@ export function Pet() {
     const dx = e.screenX - p.x
     const dy = e.screenY - p.y
     if (!p.moved && Math.hypot(dx, dy) < 4) return
+    trail.current = [...trail.current.filter((q) => e.timeStamp - q.t < 80), { t: e.timeStamp, x: e.screenX, y: e.screenY }]
     if (!p.moved) {
       p.moved = true
+      clearTimeout(napTimer.current)
+      setNap(false)
       clearTimeout(timer.current)
       shake.current = { lastDx: 0, flips: [], shaken: false }
       setMood('held')
@@ -160,12 +212,27 @@ export function Pet() {
     const p = press.current
     press.current = null
     if (!p) return
+    clearTimeout(napTimer.current)
     if (p.moved) {
       setLine(null)
+      // 놓기 직전 0.1초 동안의 속도. 빠르면 던진 것(멈췄다 놓으면 기록이 없어 그냥 놓기)
+      const recent = trail.current.filter((q) => performance.now() - q.t < 100)
+      const a = recent[0]
+      const b = recent[recent.length - 1]
+      const dt = a && b ? Math.max(1, b.t - a.t) : 1
+      const vx = a && b ? ((b.x - a.x) / dt) * 16 : 0
+      const vy = a && b ? ((b.y - a.y) / dt) * 16 : 0
+      thrown.current = Math.hypot(vx, vy) > 25
       // 데스크톱이 아니면(브라우저·폰) 떨어질 창이 없으니 바로 착지로 본다
-      if (window.pet) window.pet.drop()
+      if (window.pet) thrown.current ? window.pet.drop(vx, vy) : window.pet.drop()
       else land()
       return
+    }
+    if (napJustStarted.current) return void (napJustStarted.current = false)
+    if (nap) {
+      setNap(false)
+      setLine(pick(WAKE_LINES))
+      return settle(1600)
     }
     // 2초 안에 여러 번 누르면 어지러워한다. 아니면 반응 하나를 고른다
     const t = Date.now()
@@ -182,7 +249,7 @@ export function Pet() {
 
   return (
     <div className={`pet${motion}`}>
-      <div className={`pet__bubble is-${line || chat ? 'chat' : s.phase}`}>{line ?? chat ?? main}</div>
+      <div className={`pet__bubble is-${nap || line || chat ? 'chat' : s.phase}`}>{nap ? NAP_LINE : (line ?? chat ?? main)}</div>
       {/* 잡는 곳은 캐릭터 몸만. 나머지 투명한 곳은 클릭이 뒤 화면으로 통과한다(electron/main.cjs) */}
       <div
         className="pet__stage"
@@ -194,9 +261,20 @@ export function Pet() {
         // 손 뗀 신호를 놓쳐도(창 밖에서 떼기 등) 잡힌 채로 멈추지 않게
         onLostPointerCapture={onUp}
         onPointerCancel={onUp}
-        onDoubleClick={() => window.pet?.openDashboard()}
+        onDoubleClick={() => {
+          // 콕콕 연달아 누르다 생긴 더블클릭은 무시: 바로 앞(1초)에 누른 게 없고, 0.4초 안에 또 누르지 않을 때만 연다
+          if (clicks.current.filter((c) => Date.now() - c < 1000).length !== 2) return
+          dblTimer.current = window.setTimeout(() => window.pet?.openDashboard(), 400)
+        }}
         title="누르면 반응, 끌면 들어 올리기, 두 번 누르면 대시보드"
       >
+        {party && (
+          <span className="pet__confetti" aria-hidden="true">
+            {CONFETTI.map((c, i) => (
+              <i key={i} style={{ background: c, '--x': `${(i - 5.5) * 11}px`, animationDelay: `${(i % 4) * 0.15}s` } as React.CSSProperties} />
+            ))}
+          </span>
+        )}
         {mood === 'poke' && react === 'poke' && <span className="pet__heart" aria-hidden="true">♥</span>}
         {mood === 'poke' && react === 'dizzy' && <span className="pet__dizzy" aria-hidden="true">@</span>}
         {mood === 'stun' && (
@@ -207,7 +285,7 @@ export function Pet() {
           </span>
         )}
         {/* 놀라 뛸 땐 놀란 눈, 나머지 반응은 > < 눈 */}
-        <Character dir={dir} phase={s.phase} mood={mood === 'poke' && react === 'jump' ? 'held' : mood} walking={walking} look={lookOf(data)} />
+        <Character dir={dir} phase={nap ? 'before' : s.phase} mood={mood === 'poke' && react === 'jump' ? 'held' : mood} walking={walking} look={lookOf(data)} />
       </div>
     </div>
   )

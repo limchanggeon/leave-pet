@@ -252,6 +252,12 @@ button:disabled { cursor: default; opacity: 0.4; }
 }
 @media (prefers-reduced-motion: reduce) { .pet.is-stun .pet__body, .pet__stars i { animation: none !important; } }
 
+/* 금요일 퇴근 파티: 머리 위에서 색종이가 터진다 */
+.pet__confetti { position: absolute; left: 50%; top: -8px; z-index: 2; pointer-events: none; }
+.pet__confetti i { position: absolute; width: 6px; height: 9px; border-radius: 2px; animation: confetti 1.2s ease-out infinite; }
+@keyframes confetti { from { translate: 0 0; rotate: 0deg; opacity: 1; } to { translate: var(--x) 60px; rotate: 540deg; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pet__confetti i { animation: none !important; } }
+
 /* 월급: 오늘 번 돈 */
 .board__money { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #fff6d8; color: var(--ink); font-weight: 700; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-variant-numeric: tabular-nums; }
 .board__money b { font-size: 1.35rem; font-weight: 800; }

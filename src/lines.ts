@@ -40,3 +40,20 @@ export const SHAKE_LINES = ['흔들지 마~!', '으아아아', '멀미나…']
 export const STUN_LINES = ['어질어질…', '별이 보여…', '세상이 빙글빙글', '@_@']
 /** 이만큼 좌우로 방향을 바꿔 흔들면(1.2초 안에) 스턴 */
 export const SHAKE_FLIPS = 6
+
+/** 이스터에그 대사 */
+export const FRIDAY_LINES = ['불금이다!!', '주말이다~!!', '이번 주도 끝!!']
+export const THROW_LINES = ['나 날았어!!', '슝~ 한 번 더!', '하늘을 날았다!']
+export const NAP_LINE = 'zZ 쉿, 자는 중…'
+export const WAKE_LINES = ['잘 잤다!', '으음… 몇 시야?', '개운해~']
+
+/** 특별한 시각(그 1분 동안)에만 하는 말 */
+const SECRET_TIMES: Record<string, string> = {
+  '11:11': '11시 11분! 소원 빌어 ✨',
+  '12:34': '12:34 — 오늘 운 좋을지도?',
+  '16:44': '4시 44분… 오싹',
+  '17:17': '퇴근 냄새가 난다…',
+}
+export function secretLine(now: Date): string | undefined {
+  return SECRET_TIMES[`${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`]
+}

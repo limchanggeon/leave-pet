@@ -13,8 +13,11 @@ android {
     defaultConfig {
         applicationId "kr.leavepet.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // 버전은 package.json 하나로 정한다. 숫자가 커야 휴대폰이 기존 앱 위에 업데이트로 설치한다(기록 유지)
+        def pkg = new groovy.json.JsonSlurper().parse(file('../../package.json'))
+        def v = pkg.version.tokenize('.').collect { it as int }
+        versionCode v[0] * 10000 + v[1] * 100 + v[2]
+        versionName pkg.version
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

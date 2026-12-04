@@ -1,7 +1,7 @@
 {
   "name": "leave-pet",
   "productName": "퇴근펫",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "화면을 돌아다니며 퇴근까지 남은 시간을 알려주는 데스크톱 펫과 출퇴근 기록",
   "type": "module",
@@ -11,9 +11,10 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "pc": "vite build && electron .",
-    "dist:mac": "vite build && electron-builder --mac dmg",
-    "dist:win": "vite build && electron-builder --win portable --x64",
-    "android": "vite build && cap sync android"
+    "dist:mac": "vite build && electron-builder --mac",
+    "dist:win": "vite build && electron-builder --win",
+    "android": "vite build && cap sync android",
+    "release": "sh scripts/release.sh"
   },
   "build": {
     "appId": "kr.leavepet.app",
@@ -26,22 +27,43 @@
       "output": "release"
     },
     "mac": {
-      "category": "public.app-category.productivity"
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ]
     },
     "win": {
       "target": [
         {
-          "target": "portable",
+          "target": "nsis",
           "arch": [
             "x64"
           ]
         }
       ]
+    },
+    "artifactName": "leave-pet-${version}-${os}-${arch}.${ext}",
+    "publish": {
+      "provider": "github",
+      "owner": "limchanggeon",
+      "repo": "leave-pet"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
     }
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",
     "@capacitor/core": "^9.0.0",
+    "electron-updater": "^6.8.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

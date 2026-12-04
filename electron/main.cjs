@@ -1,5 +1,6 @@
 // 퇴근펫 데스크톱: 화면 아래를 돌아다니는 투명한 펫 창 + 대시보드 창
-const { app, BrowserWindow, ipcMain, Menu, screen } = require('electron')
+const { app, BrowserWindow, ipcMain, Menu, screen, shell } = require('electron')
+const { autoUpdater } = require('electron-updater')
 const path = require('node:path')
 
 const DEV = process.env.VITE_DEV_URL // 'npm run dev' 와 함께 띄울 때만
@@ -19,6 +20,11 @@ function load(win, hash) {
 function openDashboard() {
   if (dash && !dash.isDestroyed()) return dash.show(), dash.focus()
   dash = new BrowserWindow({ width: 520, height: 820, title: '퇴근펫', backgroundColor: '#111820', autoHideMenuBar: true })
+  // 새 버전 받기 같은 바깥 링크는 브라우저로
+  dash.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) shell.openExternal(url)
+    return { action: 'deny' }
+  })
   load(dash, 'dash')
 }
 
@@ -33,6 +39,8 @@ function createPet() {
   })
   pet.setAlwaysOnTop(true, 'floating')
   pet.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  // 창은 투명한 네모라 그대로 두면 빈 곳도 클릭을 막는다 — 평소엔 통과시키고, 캐릭터 위에 마우스가 오면 받는다
+  pet.setIgnoreMouseEvents(true, { forward: true })
   load(pet, 'pet')
   wander()
 }
@@ -74,6 +82,9 @@ function wander() {
 }
 
 ipcMain.on('pet:dashboard', openDashboard)
+ipcMain.on('pet:hover', (_e, on) => {
+  if (pet && !pet.isDestroyed() && !held) pet.setIgnoreMouseEvents(!on, { forward: true })
+})
 
 // 잡아서 끌기: 화면이 보낸 이동량만큼 창을 옮긴다
 ipcMain.on('pet:drag', (_e, dx, dy) => {
@@ -117,7 +128,22 @@ app.whenReady().then(() => {
     ]).popup(),
   )
   app.on('activate', openDashboard)
+  autoUpdate()
 })
+
+/**
+ * 윈도우: GitHub 릴리즈에 새 버전이 올라오면 받아서 조용히 설치하고 다시 켠다.
+ * 기록은 앱 밖(사용자 데이터 폴더)에 있어 설치해도 남는다.
+ * shortcut: 맥은 애플 공증 서명이 있어야 스스로 설치할 수 있다 — 지금은 대시보드가 새 버전을 알려준다. 개발자 계정이 생기면 여기서 맥도 켠다.
+ */
+function autoUpdate() {
+  if (!app.isPackaged || process.platform !== 'win32') return
+  autoUpdater.on('update-downloaded', () => autoUpdater.quitAndInstall(true, true))
+  autoUpdater.on('error', () => {}) // 오프라인 등: 다음 확인 때 다시
+  const check = () => autoUpdater.checkForUpdates().catch(() => {})
+  check()
+  setInterval(check, 6 * 60 * 60 * 1000)
+}
 
 // 대시보드를 닫아도 펫은 남는다. 끝내려면 펫 오른쪽 클릭 → 종료
 app.on('window-all-closed', () => {})

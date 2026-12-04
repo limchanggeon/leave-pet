@@ -3,10 +3,12 @@ import { useData } from './store'
 import { Character } from './Character'
 import { BUILTIN, CUSTOM_ID, lookOf, shrinkImage } from './characters'
 import { useState } from 'react'
+import { useUpdate, VERSION } from './update'
 
 export function Dashboard() {
   const { data, now, update } = useData()
   const [pickError, setPickError] = useState<string | null>(null)
+  const newer = useUpdate()
   const look = lookOf(data)
   const { schedule, recs } = data
   const s = status(schedule, recs, now)
@@ -35,6 +37,13 @@ export function Dashboard() {
         <h1>퇴근펫</h1>
         <p className="dash__date">{now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</p>
       </header>
+
+      {newer && (
+        <a className="newver" href={newer.url} target="_blank" rel="noreferrer">
+          새 버전 {newer.version}이 나왔어요 <b>받기</b>
+          <small>설치해도 기록은 그대로 남아요</small>
+        </a>
+      )}
 
       <section className="board">
         <p className="board__label">{s.phase === 'working' ? '퇴근까지' : s.phase === 'overtime' ? '퇴근 시간 지남' : '오늘'}</p>
@@ -136,6 +145,7 @@ export function Dashboard() {
           {recs.length === 0 && <li className="empty">아직 기록이 없어요. 출근 버튼부터 눌러보세요.</li>}
         </ul>
       </section>
+      <p className="dash__ver">퇴근펫 v{VERSION}</p>
     </main>
   )
 }

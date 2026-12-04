@@ -7,4 +7,5 @@ contextBridge.exposeInMainWorld('pet', {
   drag: (dx, dy) => ipcRenderer.send('pet:drag', dx, dy),
   drop: () => ipcRenderer.send('pet:drop'),
   openDashboard: () => ipcRenderer.send('pet:dashboard'),
+  hover: (on) => ipcRenderer.send('pet:hover', on),
 })

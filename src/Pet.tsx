@@ -13,6 +13,7 @@ declare global {
       drag: (dx: number, dy: number) => void
       drop: () => void
       openDashboard: () => void
+      hover: (on: boolean) => void
     }
   }
 }
@@ -108,16 +109,19 @@ export function Pet() {
   const motion = mood ? ` is-${mood}` : walking ? ' is-walking' : ` is-idle${act ? ` act-${act}` : ''}`
 
   return (
-    <div
-      className={`pet${motion}`}
-      onPointerDown={onDown}
-      onPointerMove={onMove}
-      onPointerUp={onUp}
-      onDoubleClick={() => window.pet?.openDashboard()}
-      title="누르면 반응, 끌면 들어 올리기, 두 번 누르면 대시보드"
-    >
+    <div className={`pet${motion}`}>
       <div className={`pet__bubble is-${line ? 'chat' : s.phase}`}>{line ?? bubble(s)}</div>
-      <div className="pet__stage">
+      {/* 잡는 곳은 캐릭터 몸만. 나머지 투명한 곳은 클릭이 뒤 화면으로 통과한다(electron/main.cjs) */}
+      <div
+        className="pet__stage"
+        onPointerEnter={() => window.pet?.hover(true)}
+        onPointerLeave={() => window.pet?.hover(false)}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onDoubleClick={() => window.pet?.openDashboard()}
+        title="누르면 반응, 끌면 들어 올리기, 두 번 누르면 대시보드"
+      >
         {mood === 'poke' && <span className="pet__heart" aria-hidden="true">♥</span>}
         <Character dir={dir} phase={s.phase} mood={mood} look={lookOf(data)} />
       </div>

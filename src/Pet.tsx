@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { bubble, dayKey, earnedToday, leftText, status, won, workedMin, type Phase } from './core'
-import { chatLines, DIZZY_CLICKS, DIZZY_LINES, FRIDAY_LINES, NAP_LINE, pick, REACTIONS, secretLine, SHAKE_FLIPS, SHAKE_LINES, STUN_LINES, THROW_LINES, WAKE_LINES, type Reaction } from './lines'
+import { alarmLine, chatLines, DIZZY_CLICKS, DIZZY_LINES, FRIDAY_LINES, NAP_LINE, pick, REACTIONS, secretLine, SHAKE_FLIPS, SHAKE_LINES, STUN_LINES, THROW_LINES, WAKE_LINES, type Reaction } from './lines'
 import { useData } from './store'
 import { Character, type Mood } from './Character'
 import { lookOf } from './characters'
@@ -84,7 +84,13 @@ export function Pet() {
   const info = [bubble(s)]
   if (w > 0) info.push(done ? `오늘 ${leftText(w)} 근무했어` : `${leftText(w)}째 근무 중`)
   if (w > 0 && data.salary) info.push(`${done ? '오늘' : '지금까지'} ${won(earnedToday(data.salary, todayRec, now))} 벌었어`)
-  const main = secretLine(now) ?? info[Math.floor(now.getTime() / 6000) % info.length]
+  const alarm = alarmLine(s.phase, s.left, now)
+  const main = alarm ?? secretLine(now) ?? info[Math.floor(now.getTime() / 6000) % info.length]
+
+  // 데스크톱에서만 OS 알림. 같은 알림은 그 1분 동안 한 번만
+  useEffect(() => {
+    if (alarm && window.pet) new Notification('퇴근펫', { body: alarm })
+  }, [alarm])
 
   // 금요일에 퇴근하는 순간 파티. 이미 퇴근한 채로 켜면 하지 않는다
   const prevPhase = useRef(s.phase)

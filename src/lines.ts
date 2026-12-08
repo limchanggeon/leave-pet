@@ -57,3 +57,10 @@ const SECRET_TIMES: Record<string, string> = {
 export function secretLine(now: Date): string | undefined {
   return SECRET_TIMES[`${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`]
 }
+
+/** 알림(그 1분 동안): 퇴근 1시간·30분 전, 근무 중 정시 */
+export function alarmLine(phase: Phase, left: number, now: Date): string | undefined {
+  if (phase === 'working' && left === 60) return '퇴근 1시간 전! 슬슬 마무리하자'
+  if (phase === 'working' && left === 30) return '퇴근 30분 전! 짐 챙길 준비~'
+  if ((phase === 'working' || phase === 'overtime') && now.getMinutes() === 0) return `${now.getHours()}시 정각이야!`
+}

@@ -196,6 +196,8 @@ ipcMain.on('pet:drop', (_e, vx0, vy0) => {
 })
 
 app.whenReady().then(() => {
+  // 윈도우는 설치 바로가기와 같은 앱 ID 가 있어야 알림이 뜬다(package.json build.appId)
+  if (process.platform === 'win32') app.setAppUserModelId('kr.leavepet.app')
   createPet()
   openDashboard()
   // 펫을 오른쪽 클릭하면 메뉴 — 창 테두리가 없으니 여기서 끈다

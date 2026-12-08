@@ -101,6 +101,20 @@ button:disabled { cursor: default; opacity: 0.4; }
 .chars__plus { width: 64px; height: 56px; display: grid; place-items: center; font-size: 28px; color: var(--soft); }
 .chars__add:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
 .hint.is-error { color: #e2556b; }
+.toggle { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-weight: 700; cursor: pointer; }
+.toggle select { font: inherit; color: var(--ink); background: var(--blue-soft); border: 0; border-radius: 10px; padding: 6px 10px; }
+.row input[type='text'] { width: 100%; }
+
+/* 펫 크기: 말풍선과 캐릭터를 함께 키운다. 창 크기는 electron/main.cjs 가 맞춘다 */
+.pet__bubble, .pet__stage { zoom: var(--size, 1); }
+
+/* 다크 모드(시스템 설정을 따른다). 펫 창은 그대로 */
+@media (prefers-color-scheme: dark) {
+  :root:not(.is-pet) { --bg: #17151f; --card: #221f2e; --line: #34304a; --ink: #ece9f6; --soft: #a19cb8; --pink-soft: #3a2632; --blue-soft: #1f2c42; }
+  :root:not(.is-pet) .stats > div:nth-child(3), :root:not(.is-pet) .chars__add { background: #2b2640; }
+  :root:not(.is-pet) .chars__item.is-on { background: var(--card); }
+  :root:not(.is-pet) .newver, :root:not(.is-pet) .board__money { background: #3a3322; }
+}
 @media (prefers-reduced-motion: reduce) { .pet .pet__body, .pet .pet__face { animation: none !important; } }
 
 /* 코드로 그린 캐릭터(말랑 고양이): 발 번갈아 딛기, 눈 깜빡임, 들리면 버둥 */

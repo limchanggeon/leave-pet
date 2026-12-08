@@ -1,5 +1,21 @@
 import { expect, it } from 'vitest'
-import { average, bubble, earnedToday, workedMin, expectedOut, parse, perSecond, status, won, type Rec } from './core'
+import { average, bubble, earnedToday, workedMin, expectedOut, parse, perSecond, punched, shouldAutoIn, status, won, type Rec } from './core'
+
+it('출퇴근 기록 남기기: 오늘 줄만 바뀐다', () => {
+  const recs: Rec[] = [{ date: '2026-12-07', in: 540, out: 1080 }]
+  const a = punched(recs, 'in', new Date(2026, 11, 8, 9, 5))
+  expect(a).toEqual([recs[0], { date: '2026-12-08', in: 545 }])
+  expect(punched(a, 'out', new Date(2026, 11, 8, 18, 0))[1]).toEqual({ date: '2026-12-08', in: 545, out: 1080 })
+})
+
+it('자동 출근은 평일, 기록 없음, 출근 3시간 전~퇴근 전에만', () => {
+  const sch = { in: 540, out: 1080 }
+  expect(shouldAutoIn(sch, [], new Date(2026, 11, 8, 8, 50))).toBe(true) // 화요일
+  expect(shouldAutoIn(sch, [], new Date(2026, 11, 6, 8, 50))).toBe(false) // 일요일
+  expect(shouldAutoIn(sch, [], new Date(2026, 11, 8, 5, 0))).toBe(false) // 너무 이름
+  expect(shouldAutoIn(sch, [], new Date(2026, 11, 8, 18, 30))).toBe(false) // 퇴근 시각 지남
+  expect(shouldAutoIn(sch, [{ date: '2026-12-08', in: 500 }], new Date(2026, 11, 8, 10, 0))).toBe(false)
+})
 
 const sched = { in: 9 * 60, out: 18 * 60 }
 const days = (outs: number[]): Rec[] =>

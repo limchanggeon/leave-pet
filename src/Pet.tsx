@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { bubble, dayKey, earnedToday, leftText, status, won, workedMin, type Phase } from './core'
+import { bubble, dayKey, earnedToday, leftText, punched, shouldAutoIn, status, won, workedMin, type Phase } from './core'
 import { alarmLine, chatLines, DIZZY_CLICKS, DIZZY_LINES, FRIDAY_LINES, NAP_LINE, pick, REACTIONS, secretLine, SHAKE_FLIPS, SHAKE_LINES, STUN_LINES, THROW_LINES, WAKE_LINES, type Reaction } from './lines'
 import { useData } from './store'
 import { Character, type Mood } from './Character'
@@ -16,6 +16,17 @@ declare global {
       /** 놓기. 세게 던졌으면 그 속도(16ms 당 px) */
       drop: (vx?: number, vy?: number) => void
       nap: (on: boolean) => void
+      /** 야근 중: 화면 가운데로 와서 떼쓰기 */
+      nag: (on: boolean) => void
+      /** 펫 크기 배율 */
+      size: (f: number) => void
+      autoStart: (on: boolean) => void
+      /** 잠자기에서 깨거나 잠금을 풀었을 때 */
+      onWake: (cb: () => void) => void
+      /** 출퇴근 단축키 */
+      onPunch: (cb: () => void) => void
+      /** 오른쪽 클릭 메뉴의 집중 타이머 */
+      onFocus: (cb: () => void) => void
       openDashboard: () => void
       hover: (on: boolean) => void
       arch: string
@@ -36,6 +47,11 @@ const ACTS = {
 } as const satisfies Record<Phase, readonly string[]>
 type Act = (typeof ACTS)[Phase][number]
 
+/** OS 알림. 데스크톱 앱에서만 */
+const notify = (body: string) => {
+  if (window.pet) new Notification('퇴근펫', { body })
+}
+
 const CONFETTI = ['#ff6b8a', '#ffd25c', '#7eb6ff', '#7ee3b2', '#c59bff', '#ffa24c', '#ff6b8a', '#ffd25c', '#7eb6ff', '#7ee3b2', '#c59bff', '#ffa24c']
 
 /**
@@ -43,7 +59,9 @@ const CONFETTI = ['#ff6b8a', '#ffd25c', '#7eb6ff', '#7ee3b2', '#c59bff', '#ffa24
  * 누르면 콕(poke), 누른 채 끌면 들어 올리기(held), 놓으면 떨어져 착지(land).
  */
 export function Pet() {
-  const { data, now } = useData()
+  const { data, now, update } = useData()
+  const latestData = useRef(data)
+  latestData.current = data
   const [dir, setDir] = useState<1 | -1>(1)
   const [mood, setMood] = useState<Mood>(null)
   const [line, setLine] = useState<string | null>(null)
@@ -66,12 +84,57 @@ export function Pet() {
   const thrown = useRef(false)
   const trail = useRef<{ t: number; x: number; y: number }[]>([])
   const [party, setParty] = useState(false)
+  // 집중 타이머(오른쪽 클릭 메뉴): 25분 집중 → 5분 쉬기
+  const [focus, setFocus] = useState<{ rest: boolean; until: number } | null>(null)
+  const latestFocus = useRef(focus)
+  latestFocus.current = focus
 
   useEffect(() => {
     window.pet?.onDir(setDir)
     window.pet?.onWalk(setGait)
     window.pet?.onLanded(land)
   }, [])
+
+  useEffect(() => {
+    const p = window.pet
+    if (!p) return
+    const say = (l: string) => {
+      setLine(l)
+      settle(3000)
+    }
+    // 켜질 때, 잠자기·잠금에서 돌아올 때 자동 출근(설정을 켠 사람만)
+    const autoIn = () => {
+      const d = latestData.current
+      const t = new Date()
+      if (!d.autoIn || !shouldAutoIn(d.schedule, d.recs, t)) return
+      update({ ...d, recs: punched(d.recs, 'in', t) })
+      say('출근 기록했어! 오늘도 화이팅')
+    }
+    autoIn()
+    p.onWake(autoIn)
+    // 단축키: 출근 전이면 출근, 출근했으면 퇴근
+    p.onPunch(() => {
+      const d = latestData.current
+      const t = new Date()
+      const today = d.recs.find((r) => r.date === dayKey(t))
+      if (today?.out !== undefined) return say('오늘은 이미 퇴근했어!')
+      const kind = today?.in === undefined ? 'in' : 'out'
+      update({ ...d, recs: punched(d.recs, kind, t) })
+      notify(kind === 'in' ? '출근 기록했어요' : '퇴근 기록했어요')
+      say(kind === 'in' ? '출근! 오늘도 화이팅' : '퇴근! 수고했어')
+    })
+    p.onFocus(() => {
+      const on = !latestFocus.current
+      setFocus(on ? { rest: false, until: Date.now() + 25 * 60000 } : null)
+      say(on ? '25분 집중 시작!' : '집중 그만!')
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!focus || now.getTime() < focus.until) return
+    notify(focus.rest ? '쉬는 시간 끝! 다시 힘내자' : '25분 집중 끝! 5분 쉬자')
+    setFocus(focus.rest ? null : { rest: true, until: now.getTime() + 5 * 60000 })
+  }, [now, focus])
 
   const s = status(data.schedule, data.recs, now)
   const latest = useRef(s)
@@ -84,20 +147,35 @@ export function Pet() {
   const info = [bubble(s)]
   if (w > 0) info.push(done ? `오늘 ${leftText(w)} 근무했어` : `${leftText(w)}째 근무 중`)
   if (w > 0 && data.salary) info.push(`${done ? '오늘' : '지금까지'} ${won(earnedToday(data.salary, todayRec, now))} 벌었어`)
-  const alarm = alarmLine(s.phase, s.left, now)
-  const main = alarm ?? secretLine(now) ?? info[Math.floor(now.getTime() / 6000) % info.length]
+  const todo = data.todo?.date === dayKey(now) ? data.todo.text : undefined
+  if (done && todo) info.push(`오늘 할 일: ${todo}`)
+  const alarm = data.noAlarm ? undefined : alarmLine(s.phase, s.left, now)
+  const focusLine = focus && `${focus.rest ? '쉬는 중' : '집중 중'} ${Math.ceil((focus.until - now.getTime()) / 60000)}분 남음`
+  const main = alarm ?? focusLine ?? secretLine(now) ?? info[Math.floor(now.getTime() / 6000) % info.length]
 
-  // 데스크톱에서만 OS 알림. 같은 알림은 그 1분 동안 한 번만
+  // 같은 알림은 그 1분 동안 한 번만
   useEffect(() => {
-    if (alarm && window.pet) new Notification('퇴근펫', { body: alarm })
+    if (alarm) notify(alarm)
   }, [alarm])
+
+  useEffect(() => window.pet?.nag(s.phase === 'overtime' && !data.noNag), [s.phase, data.noNag])
+  useEffect(() => window.pet?.size(data.petSize ?? 1), [data.petSize])
+  useEffect(() => window.pet?.autoStart(!data.noAutoStart), [data.noAutoStart])
 
   // 금요일에 퇴근하는 순간 파티. 이미 퇴근한 채로 켜면 하지 않는다
   const prevPhase = useRef(s.phase)
   useEffect(() => {
     const was = prevPhase.current
     prevPhase.current = s.phase
-    if (was === 'done' || s.phase !== 'done' || now.getDay() !== 5) return
+    if (was === 'done' || s.phase !== 'done') return
+    if (todo) notify(`퇴근! 오늘 할 일: ${todo}`)
+    if (now.getDay() !== 5) {
+      if (todo) {
+        setLine(`퇴근! 이제 ${todo}`)
+        settle(5000)
+      }
+      return
+    }
     setNap(false)
     setReact('wiggle')
     setMood('poke')
@@ -254,7 +332,7 @@ export function Pet() {
   const motion = mood ? ` is-${mood}${mood === 'poke' ? ` r-${react}` : ''}` : walking ? ` is-walking${gait === 2 ? ' is-trot' : ''}` : ` is-idle${act ? ` act-${act}` : ''}`
 
   return (
-    <div className={`pet${motion}`}>
+    <div className={`pet${motion}`} style={{ '--size': data.petSize ?? 1 } as React.CSSProperties}>
       <div className={`pet__bubble is-${nap || line || chat ? 'chat' : s.phase}`}>{nap ? NAP_LINE : (line ?? chat ?? main)}</div>
       {/* 잡는 곳은 캐릭터 몸만. 나머지 투명한 곳은 클릭이 뒤 화면으로 통과한다(electron/main.cjs) */}
       <div

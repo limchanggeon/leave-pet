@@ -1,5 +1,5 @@
 // 퇴근펫 데스크톱: 화면 아래를 돌아다니는 투명한 펫 창 + 대시보드 창
-const { app, BrowserWindow, ipcMain, Menu, screen, shell } = require('electron')
+const { app, BrowserWindow, globalShortcut, ipcMain, Menu, powerMonitor, screen, shell } = require('electron')
 const { autoUpdater } = require('electron-updater')
 const path = require('node:path')
 
@@ -8,8 +8,11 @@ const path = require('node:path')
 if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), '퇴근펫'))
 
 const DEV = process.env.VITE_DEV_URL // 'npm run dev' 와 함께 띄울 때만
-const PET_W = 240
-const PET_H = 150
+const BASE_W = 240
+const BASE_H = 150
+/** 펫 창 크기. 대시보드에서 펫 크기를 바꾸면 배율만큼 커진다 */
+let PET_W = BASE_W
+let PET_H = BASE_H
 let pet = null
 let dash = null
 /** 잡혀 있거나 떨어지는 중에는 돌아다니지 않는다 */
@@ -17,6 +20,8 @@ let held = false
 let falling = false
 /** 길게 눌러 재우면 깰 때까지 제자리에 있는다 */
 let napping = false
+/** 야근 중이면 화면 가운데로 와서 떼쓴다 */
+let nagging = false
 
 function load(win, hash) {
   if (DEV) win.loadURL(`${DEV}#${hash}`)
@@ -89,10 +94,13 @@ function wander() {
     if (now < restUntil) return setGait(0)
     if (fx === null || Math.abs(fx - cx) > 3) fx = cx // 끌어서 옮겼으면 그 자리부터
     if (!trip) {
-      const far = Math.random() < 0.25
+      const mid = Math.round(area.x + (area.width - PET_W) / 2)
+      if (nagging && Math.abs(fx - mid) < 2) return (restUntil = now + 3000), setGait(0)
+      const far = nagging || Math.random() < 0.25
       const dist = (far ? 300 + Math.random() * 500 : 60 + Math.random() * 220) * (Math.random() < 0.5 ? -1 : 1)
       let target = fx + dist
       if (target < min || target > max) target = fx - dist // 벽에 막히면 반대쪽으로
+      if (nagging) target = mid
       trip = { from: fx, target: Math.min(max, Math.max(min, target)), speed: far ? 3.2 : 1.1 + Math.random() * 1.2 }
       // 걸음마다 방향을 다시 알린다. 한 번이라도 놓치면 반대쪽을 본 채 걷는다(뒷걸음)
       dir = Math.sign(trip.target - fx) || dir
@@ -119,6 +127,20 @@ function wander() {
 
 ipcMain.on('pet:dashboard', openDashboard)
 ipcMain.on('pet:nap', (_e, on) => (napping = !!on))
+ipcMain.on('pet:nag', (_e, on) => (nagging = !!on))
+// 펫 크기: 창을 배율만큼 키우고 바닥에 붙인다(그림은 화면 쪽 CSS zoom 이 키운다)
+ipcMain.on('pet:size', (_e, f) => {
+  if (!pet || pet.isDestroyed() || !(f >= 0.5 && f <= 2)) return
+  const [x, y] = pet.getPosition()
+  const [, h] = pet.getSize()
+  PET_W = Math.round(BASE_W * f)
+  PET_H = Math.round(BASE_H * f)
+  pet.setBounds({ x, y: y + h - PET_H, width: PET_W, height: PET_H })
+})
+// PC 켤 때 자동 실행. 개발 중(electron .)엔 electron 자체가 등록되니 설치본에서만
+ipcMain.on('app:autostart', (_e, on) => {
+  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!on })
+})
 
 /**
  * 맥: 새 버전 dmg 를 '다운로드' 폴더에 받아 바로 연다(설치 창). 우리 릴리즈 파일만 받는다.
@@ -204,13 +226,21 @@ app.whenReady().then(() => {
   pet.webContents.on('context-menu', () =>
     Menu.buildFromTemplate([
       { label: '대시보드 열기', click: openDashboard },
+      { label: '집중 타이머 25분 (켜기/끄기)', click: () => pet.webContents.send('pet:focus') },
       { type: 'separator' },
       { label: '퇴근펫 종료', click: () => app.quit() },
     ]).popup(),
   )
   app.on('activate', openDashboard)
+  // 어디서든 출근·퇴근. 엑셀(Ctrl+Shift+L)·IDE 단축키와 겹치지 않게 네 키 조합
+  globalShortcut.register('CommandOrControl+Alt+Shift+L', () => pet.webContents.send('pet:punch'))
+  // 잠자기에서 깨거나 잠금을 풀면 자동 출근을 다시 확인한다(밤새 켜 두는 사람)
+  const wake = () => pet && !pet.isDestroyed() && pet.webContents.send('pet:wake')
+  powerMonitor.on('resume', wake)
+  powerMonitor.on('unlock-screen', wake)
   autoUpdate()
 })
+app.on('will-quit', () => globalShortcut.unregisterAll())
 
 /**
  * 윈도우: GitHub 릴리즈에 새 버전이 올라오면 받아서 조용히 설치하고 다시 켠다.

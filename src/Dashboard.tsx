@@ -1,4 +1,4 @@
-import { type Rec, average, dayKey, earnedToday, perSecond, won, workedMin, fmt, leftText, LEARN_DAYS, minuteOf, parse, status } from './core'
+import { type Rec, average, dayKey, earnedToday, perSecond, won, workedMin, fmt, leftText, LEARN_DAYS, parse, punched, status } from './core'
 import { useData } from './store'
 import { Character } from './Character'
 import { BUILTIN, CUSTOM_ID, lookOf, shrinkImage } from './characters'
@@ -20,10 +20,7 @@ export function Dashboard() {
   const avgOut = average(recs, 'out')
   const days = recs.filter((r) => r.out !== undefined).length
 
-  const punch = (kind: 'in' | 'out') => {
-    const rest = recs.filter((r) => r.date !== key)
-    update({ ...data, recs: [...rest, { ...today, date: key, [kind]: minuteOf(now) }] })
-  }
+  const punch = (kind: 'in' | 'out') => update({ ...data, recs: punched(recs, kind, now) })
   // 기록 고치기: 버튼을 제때 못 눌렀으면 시각을 직접 넣는다. 비우면 그 칸을 지운다
   const editRec = (date: string, kind: 'in' | 'out', v: string) => {
     const m = v === '' ? undefined : parse(v)
@@ -143,6 +140,52 @@ export function Dashboard() {
         </div>
         <p className="hint">기록이 {LEARN_DAYS}일 이상 쌓이면 최근 평균 퇴근 시각을 기준으로 남은 시간을 알려줘요.</p>
       </section>
+
+      {/* 펫은 PC 앱에만 있다 */}
+      {window.pet && (
+        <section className="panel">
+          <h2>펫 설정</h2>
+          <div className="row">
+            <label>
+              퇴근 후 할 일
+              <input
+                type="text"
+                maxLength={30}
+                placeholder="예: 헬스"
+                value={data.todo?.date === key ? data.todo.text : ''}
+                onChange={(e) => update({ ...data, todo: e.target.value ? { date: key, text: e.target.value } : undefined })}
+              />
+            </label>
+          </div>
+          <label className="toggle">
+            <input type="checkbox" checked={!data.noAlarm} onChange={(e) => update({ ...data, noAlarm: !e.target.checked || undefined })} />
+            정시·퇴근 1시간 전·30분 전 알림
+          </label>
+          <label className="toggle">
+            <input type="checkbox" checked={!data.noAutoStart} onChange={(e) => update({ ...data, noAutoStart: !e.target.checked || undefined })} />
+            PC 켜면 퇴근펫 자동 실행
+          </label>
+          <label className="toggle">
+            <input type="checkbox" checked={!!data.autoIn} onChange={(e) => update({ ...data, autoIn: e.target.checked || undefined })} />
+            평일에 켜거나 잠금을 풀면 자동 출근 기록
+          </label>
+          <label className="toggle">
+            <input type="checkbox" checked={!data.noNag} onChange={(e) => update({ ...data, noNag: !e.target.checked || undefined })} />
+            야근하면 펫이 화면 가운데로 와서 떼쓰기
+          </label>
+          <label className="toggle">
+            펫 크기
+            <select value={String(data.petSize ?? 1)} onChange={(e) => update({ ...data, petSize: e.target.value === '1' ? undefined : Number(e.target.value) })}>
+              <option value="0.8">작게</option>
+              <option value="1">보통</option>
+              <option value="1.3">크게</option>
+            </select>
+          </label>
+          <p className="hint">
+            퇴근 후 할 일은 오늘만 기억하고, 퇴근할 때 펫이 알려줘요. Ctrl+Alt+Shift+L(맥은 ⌘+Option+Shift+L)을 누르면 어디서든 출근·퇴근이 찍혀요. 펫을 오른쪽 클릭하면 25분 집중 타이머를 켤 수 있어요.
+          </p>
+        </section>
+      )}
 
       <section className="panel">
         <h2>캐릭터</h2>

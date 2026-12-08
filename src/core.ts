@@ -50,6 +50,20 @@ export function expectedOut(schedule: Schedule, recs: Rec[]): { at: number; lear
 /** 오늘 그 시각까지 남은 분(초는 올림). 지났으면 0 이하. */
 export const minutesUntil = (at: number, now: Date) => Math.ceil(at - minuteOf(now) - now.getSeconds() / 60)
 
+/** 오늘 출근·퇴근 시각을 지금으로 남긴 새 기록 목록 */
+export function punched(recs: Rec[], kind: 'in' | 'out', now: Date): Rec[] {
+  const key = dayKey(now)
+  const today = recs.find((r) => r.date === key)
+  return [...recs.filter((r) => r.date !== key), { ...today, date: key, [kind]: minuteOf(now) }]
+}
+
+/** 자동 출근 기록: 평일, 오늘 기록이 없고, 정해둔 출근 3시간 전부터 퇴근 시각 전까지 */
+export function shouldAutoIn(schedule: Schedule, recs: Rec[], now: Date): boolean {
+  const m = minuteOf(now)
+  const day = now.getDay()
+  return day > 0 && day < 6 && !recs.some((r) => r.date === dayKey(now)) && m >= schedule.in - 180 && m < expectedOut(schedule, recs).at
+}
+
 export type Phase = 'before' | 'working' | 'overtime' | 'done'
 
 /** 펫과 대시보드가 같은 말을 하도록 상태를 한 곳에서 정한다 */

@@ -15,6 +15,18 @@ export interface Data {
   customSrc?: string
   /** 월급(원). 넣으면 오늘 번 돈을 보여준다 */
   salary?: number
+  /** true 면 정시·퇴근 전 알림(말풍선과 푸시 알림)을 끈다 */
+  noAlarm?: boolean
+  /** true 면 PC 를 켤 때 퇴근펫을 자동으로 켜지 않는다 */
+  noAutoStart?: boolean
+  /** true 면 평일에 켜지거나 잠금을 풀 때 출근을 자동 기록한다 */
+  autoIn?: boolean
+  /** true 면 야근 때 펫이 화면 가운데로 오지 않는다 */
+  noNag?: boolean
+  /** 펫 크기 배율(0.8 작게, 1 보통, 1.3 크게) */
+  petSize?: number
+  /** 퇴근 후 할 일. 적은 날에만 쓴다 */
+  todo?: { date: string; text: string }
 }
 
 const DEFAULT: Data = { schedule: { in: 9 * 60, out: 18 * 60 }, recs: [] }

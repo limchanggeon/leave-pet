@@ -52,6 +52,11 @@ button:disabled { cursor: default; opacity: 0.4; }
 /* 손길 반응: 콕 누르기, 들어 올리기, 착지 */
 .pet__stage { touch-action: none; cursor: grab; }
 .pet__stage { position: relative; }
+/* 잡히는 곳은 그림이 칠해진 곳만. 캐릭터를 감싼 네모의 투명한 곳은 클릭이 뒤 화면으로 통과한다.
+   shortcut: 사용자가 올린 그림(img)은 모양을 몰라 네모 전체가 잡힌다 — 필요하면 알파값으로 판정한다 */
+.pet .pet__stage { pointer-events: none; }
+.pet .pet__svg * { pointer-events: visiblePainted; }
+.pet .pet__body img { pointer-events: auto; }
 .pet.is-held .pet__stage { cursor: grabbing; }
 .pet__bubble.is-chat { background: #fff6d8; }
 .pet__bubble.is-chat::after { border-top-color: #fff6d8; }

@@ -1,7 +1,7 @@
 {
   "name": "leave-pet",
   "productName": "퇴근펫",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "license": "GPL-3.0-only",
   "description": "화면을 돌아다니며 퇴근까지 남은 시간을 알려주는 데스크톱 펫과 출퇴근 기록",
@@ -44,6 +44,9 @@
       }
     },
     "win": {
+      "signtoolOptions": {
+        "sign": "scripts/fix-uninstaller-crc.cjs"
+      },
       "target": [
         {
           "target": "nsis",
@@ -61,7 +64,8 @@
     },
     "nsis": {
       "oneClick": true,
-      "perMachine": false
+      "perMachine": false,
+      "include": "build/installer.nsh"
     }
   },
   "dependencies": {

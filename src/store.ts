@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Rec, Schedule } from './core'
+import { type Lunch, type Rec, type Schedule, LUNCH } from './core'
 
 /*
  * 기기 안(localStorage)에만 둔다. 펫 창과 대시보드 창은 같은 출처라 같은 저장소를 보고,
@@ -27,9 +27,13 @@ export interface Data {
   petSize?: number
   /** 퇴근 후 할 일. 적은 날에만 쓴다 */
   todo?: { date: string; text: string }
+  /** 매일 점심시간 */
+  lunch: Lunch
+  /** 오늘 점심 버튼으로 정한 점심. 그날엔 lunch 대신 쓴다 */
+  lunchToday?: Lunch & { date: string }
 }
 
-const DEFAULT: Data = { schedule: { in: 9 * 60, out: 18 * 60 }, recs: [] }
+const DEFAULT: Data = { schedule: { in: 9 * 60, out: 18 * 60 }, recs: [], lunch: LUNCH }
 
 export function load(): Data {
   try {

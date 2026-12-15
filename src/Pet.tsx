@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { bubble, dayKey, earnedToday, leftText, punched, shouldAutoIn, status, won, workedMin, type Phase } from './core'
+import { bubble, dayKey, earnedToday, fmt, leftText, lunchNow, punched, shouldAutoIn, status, won, workedMin, type Phase } from './core'
 import { alarmLine, chatLines, DIZZY_CLICKS, DIZZY_LINES, FRIDAY_LINES, NAP_LINE, pick, REACTIONS, secretLine, SHAKE_FLIPS, SHAKE_LINES, STUN_LINES, THROW_LINES, WAKE_LINES, type Reaction } from './lines'
 import { useData } from './store'
 import { Character, type Mood } from './Character'
@@ -151,7 +151,17 @@ export function Pet() {
   if (done && todo) info.push(`오늘 할 일: ${todo}`)
   const alarm = data.noAlarm ? undefined : alarmLine(s.phase, s.left, now)
   const focusLine = focus && `${focus.rest ? '쉬는 중' : '집중 중'} ${Math.ceil((focus.until - now.getTime()) / 60000)}분 남음`
-  const main = alarm ?? focusLine ?? secretLine(now) ?? info[Math.floor(now.getTime() / 6000) % info.length]
+  const lunch = (s.phase === 'working' || s.phase === 'overtime') && lunchNow(data.lunch, data.lunchToday, now)
+  const lunchLine = lunch ? `점심시간! ${fmt(lunch.to)}까지 맛있게 먹어` : undefined
+  const main = alarm ?? focusLine ?? lunchLine ?? secretLine(now) ?? info[Math.floor(now.getTime() / 6000) % info.length]
+
+  // 점심 시작·끝 알림. 점심 중에 켜면 알리지 않는다
+  const prevLunch = useRef(!!lunch)
+  useEffect(() => {
+    if (prevLunch.current === !!lunch) return
+    prevLunch.current = !!lunch
+    if (!data.noAlarm && s.phase !== 'done') notify(lunch ? '점심시간이야! 맛있게 먹어' : '점심 끝! 오후도 힘내자')
+  }, [!!lunch])
 
   // 같은 알림은 그 1분 동안 한 번만
   useEffect(() => {

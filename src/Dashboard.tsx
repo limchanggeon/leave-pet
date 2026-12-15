@@ -1,4 +1,4 @@
-import { type Rec, average, dayKey, earnedToday, perSecond, won, workedMin, fmt, leftText, LEARN_DAYS, parse, punched, status } from './core'
+import { type Rec, average, dayKey, earnedToday, perSecond, won, workedMin, fmt, leftText, LEARN_DAYS, lunchNow, minuteOf, parse, punched, status } from './core'
 import { useData } from './store'
 import { Character } from './Character'
 import { BUILTIN, CUSTOM_ID, lookOf, shrinkImage } from './characters'
@@ -21,6 +21,18 @@ export function Dashboard() {
   const days = recs.filter((r) => r.out !== undefined).length
 
   const punch = (kind: 'in' | 'out') => update({ ...data, recs: punched(recs, kind, now) })
+  const lunch = lunchNow(data.lunch, data.lunchToday, now)
+  const working = today?.in !== undefined && today.out === undefined
+  // 점심 버튼: 점심 중이면 지금 끝내고, 아니면 지금부터 정해둔 점심 길이만큼
+  const toggleLunch = () => {
+    const m = minuteOf(now)
+    update({ ...data, lunchToday: { date: key, ...(lunch ? { from: lunch.from, to: m } : { from: m, to: m + data.lunch.to - data.lunch.from }) } })
+  }
+  const setLunch = (kind: 'from' | 'to', v: string) => {
+    const m = parse(v)
+    const next = m === null ? null : { ...data.lunch, [kind]: m }
+    if (next && next.from < next.to) update({ ...data, lunch: next })
+  }
   // 기록 고치기: 버튼을 제때 못 눌렀으면 시각을 직접 넣는다. 비우면 그 칸을 지운다
   const editRec = (date: string, kind: 'in' | 'out', v: string) => {
     const m = v === '' ? undefined : parse(v)
@@ -96,9 +108,17 @@ export function Dashboard() {
             </span>
           </p>
         ) : null}
+        {working && lunch && (
+          <p className="board__lunch">
+            점심시간 · <b>{fmt(lunch.to)}</b>까지
+          </p>
+        )}
         <div className="board__btns">
           <button type="button" disabled={today?.in !== undefined} onClick={() => punch('in')}>
             출근 {today?.in !== undefined && fmt(today.in)}
+          </button>
+          <button type="button" className="is-lunch" disabled={!working} onClick={toggleLunch}>
+            {lunch ? '점심 끝' : '점심'}
           </button>
           <button type="button" className="is-out" disabled={today?.in === undefined || today?.out !== undefined} onClick={() => punch('out')}>
             퇴근 {today?.out !== undefined && fmt(today.out)}
@@ -138,6 +158,17 @@ export function Dashboard() {
             <input type="time" value={fmt(schedule.out)} onChange={(e) => setTime('out', e.target.value)} />
           </label>
         </div>
+        <div className="row">
+          <label>
+            점심 시작
+            <input type="time" value={fmt(data.lunch.from)} onChange={(e) => setLunch('from', e.target.value)} />
+          </label>
+          <label>
+            점심 끝
+            <input type="time" value={fmt(data.lunch.to)} onChange={(e) => setLunch('to', e.target.value)} />
+          </label>
+        </div>
+        <p className="hint">점심은 매일 이 시간이에요. 다른 때 먹으면 점심 버튼을 누르세요. 지금부터 같은 길이만큼 점심이고, 일찍 끝나면 한 번 더 누르면 돼요.</p>
         <p className="hint">기록이 {LEARN_DAYS}일 이상 쌓이면 최근 평균 퇴근 시각을 기준으로 남은 시간을 알려줘요.</p>
       </section>
 
@@ -159,7 +190,7 @@ export function Dashboard() {
           </div>
           <label className="toggle">
             <input type="checkbox" checked={!data.noAlarm} onChange={(e) => update({ ...data, noAlarm: !e.target.checked || undefined })} />
-            정시·퇴근 1시간 전·30분 전 알림
+            정시·퇴근 1시간 전·30분 전·점심 알림
           </label>
           <label className="toggle">
             <input type="checkbox" checked={!data.noAutoStart} onChange={(e) => update({ ...data, noAutoStart: !e.target.checked || undefined })} />

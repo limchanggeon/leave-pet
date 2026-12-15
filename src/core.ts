@@ -64,7 +64,20 @@ export function shouldAutoIn(schedule: Schedule, recs: Rec[], now: Date): boolea
   return day > 0 && day < 6 && !recs.some((r) => r.date === dayKey(now)) && m >= schedule.in - 180 && m < expectedOut(schedule, recs).at
 }
 
-export type Phase = 'before' | 'working' | 'overtime' | 'done'
+export interface Lunch {
+  from: number
+  to: number
+}
+export const LUNCH: Lunch = { from: 12 * 60, to: 13 * 60 }
+
+/** 지금 점심이면 그 점심 시간, 아니면 null. 오늘 버튼으로 정한 점심이 있으면 정해둔 시간 대신 그걸 쓴다 */
+export function lunchNow(lunch: Lunch, today: (Lunch & { date: string }) | undefined, now: Date): Lunch | null {
+  const l = today?.date === dayKey(now) ? today : lunch
+  const m = minuteOf(now)
+  return m >= l.from && m < l.to ? l : null
+}
+
+export type Phase ='before' | 'working' | 'overtime' | 'done'
 
 /** 펫과 대시보드가 같은 말을 하도록 상태를 한 곳에서 정한다 */
 export function status(schedule: Schedule, recs: Rec[], now: Date): { phase: Phase; left: number; at: number; learned: boolean } {

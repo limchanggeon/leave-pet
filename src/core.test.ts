@@ -1,5 +1,17 @@
 import { expect, it } from 'vitest'
-import { average, bubble, earnedToday, workedMin, expectedOut, parse, perSecond, punched, shouldAutoIn, status, won, type Rec } from './core'
+import { average, bubble, earnedToday, workedMin, expectedOut, LUNCH, lunchNow, parse, perSecond, punched, shouldAutoIn, status, won, type Rec } from './core'
+
+it('점심: 정해둔 시간, 오늘 버튼으로 정한 시간이 있으면 그것만', () => {
+  const at = (h: number, m: number) => new Date(2026, 11, 8, h, m)
+  expect(lunchNow(LUNCH, undefined, at(12, 30))).toEqual(LUNCH)
+  expect(lunchNow(LUNCH, undefined, at(13, 0))).toBeNull()
+  // 11:30에 점심 가서 12:10에 끝냄 → 12:30은 점심 아님
+  const today = { date: '2026-12-08', from: 690, to: 730 }
+  expect(lunchNow(LUNCH, today, at(11, 40))).toBe(today)
+  expect(lunchNow(LUNCH, today, at(12, 30))).toBeNull()
+  // 어제 누른 건 오늘에 안 걸린다
+  expect(lunchNow(LUNCH, { ...today, date: '2026-12-07' }, at(12, 30))).toEqual(LUNCH)
+})
 
 it('출퇴근 기록 남기기: 오늘 줄만 바뀐다', () => {
   const recs: Rec[] = [{ date: '2026-12-07', in: 540, out: 1080 }]

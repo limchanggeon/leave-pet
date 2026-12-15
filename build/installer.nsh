@@ -9,6 +9,18 @@
   Sleep 1000
 !macroend
 
+; 바탕화면 바로가기가 없으면 만든다. 기본 동작은 처음 설치할 때만 만들고
+; 업데이트·재설치 때는 없어진 바로가기를 다시 만들지 않는다.
+!macro customInstall
+  ${ifNot} ${FileExists} "$newDesktopLink"
+    CreateShortCut "$newDesktopLink" "$appExe" "" "$appExe" 0 "" "" "${APP_DESCRIPTION}"
+    ClearErrors
+    ; 알림이 퇴근펫 이름으로 뜨게 앱 ID 를 붙인다(electron/main.cjs 의 setAppUserModelId)
+    WinShell::SetLnkAUMI "$newDesktopLink" "${APP_ID}"
+    System::Call 'Shell32::SHChangeNotify(i 0x8000000, i 0, i 0, i 0)'
+  ${endIf}
+!macroend
+
 ; 이전 버전 삭제 프로그램이 실패하면(0.5.0 까지 맥에서 만든 삭제 프로그램은 CRC 가 틀려 늘 실패한다,
 ; scripts/fix-uninstaller-crc.cjs) 이전 앱 폴더를 직접 지우고 새로 깐다.
 ; 기록은 %APPDATA%\퇴근펫 에 있어 지워지지 않는다(electron/main.cjs 의 userData).

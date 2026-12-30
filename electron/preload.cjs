@@ -4,7 +4,7 @@ contextBridge.exposeInMainWorld('pet', {
   onDir: (cb) => ipcRenderer.on('pet:dir', (_e, dir) => cb(dir)),
   onLanded: (cb) => ipcRenderer.on('pet:landed', () => cb()),
   onWalk: (cb) => ipcRenderer.on('pet:walk', (_e, walking) => cb(walking)),
-  grab: () => ipcRenderer.send('pet:grab'),
+  grab: (x, y) => ipcRenderer.send('pet:grab', x, y),
   release: () => ipcRenderer.send('pet:release'),
   drag: () => ipcRenderer.send('pet:drag'),
   drop: (vx = 0, vy = 0) => ipcRenderer.send('pet:drop', vx, vy),

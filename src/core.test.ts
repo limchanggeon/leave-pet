@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { average, bubble, earnedToday, workedMin, expectedOut, LUNCH, lunchNow, parse, perSecond, punched, shouldAutoIn, status, won, type Rec } from './core'
+import { average, bubble, earnedToday, workedMin, expectedOut, LUNCH, lunchNow, toggledLunch, parse, perSecond, punched, shouldAutoIn, status, won, type Rec } from './core'
 
 it('점심: 정해둔 시간, 오늘 버튼으로 정한 시간이 있으면 그것만', () => {
   const at = (h: number, m: number) => new Date(2026, 11, 8, h, m)
@@ -11,6 +11,20 @@ it('점심: 정해둔 시간, 오늘 버튼으로 정한 시간이 있으면 그
   expect(lunchNow(LUNCH, today, at(12, 30))).toBeNull()
   // 어제 누른 건 오늘에 안 걸린다
   expect(lunchNow(LUNCH, { ...today, date: '2026-12-07' }, at(12, 30))).toEqual(LUNCH)
+})
+
+it('점심 버튼: 시작, 끝, 잘못 누름', () => {
+  const at = (h: number, m: number) => new Date(2026, 11, 8, h, m)
+  const date = '2026-12-08'
+  const on = toggledLunch(LUNCH, undefined, at(11, 0))
+  expect(on).toEqual({ date, from: 660, to: 720 })
+  expect(toggledLunch(LUNCH, on, at(11, 40))).toEqual({ date, from: 660, to: 700 })
+  // 바로 끝내면 없던 일 → 12시 점심이 그대로 온다
+  expect(toggledLunch(LUNCH, on, at(11, 1))).toBeUndefined()
+  // 정해둔 점심을 일찍 끝내면 다시 점심이 되지 않는다
+  expect(lunchNow(LUNCH, toggledLunch(LUNCH, undefined, at(12, 2)), at(12, 3))).toBeNull()
+  // 점심 시각이 뒤집혀 있으면 1시간
+  expect(toggledLunch({ from: 840, to: 780 }, undefined, at(11, 0))).toEqual({ date, from: 660, to: 720 })
 })
 
 it('출퇴근 기록 남기기: 오늘 줄만 바뀐다', () => {

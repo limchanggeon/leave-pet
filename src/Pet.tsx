@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { bubble, dayKey, earnedToday, fmt, leftText, lunchNow, punched, shouldAutoIn, status, won, workedMin, type Phase } from './core'
+import { bubble, dayKey, earnedToday, fmt, leftText, lunchNow, minuteOf, punched, shouldAutoIn, status, won, workedMin, type Phase } from './core'
 import { alarmLine, chatLines, DIZZY_CLICKS, DIZZY_LINES, FRIDAY_LINES, NAP_LINE, pick, REACTIONS, secretLine, SHAKE_FLIPS, SHAKE_LINES, STUN_LINES, THROW_LINES, WAKE_LINES, type Reaction } from './lines'
 import { useData } from './store'
 import { Character, type Mood } from './Character'
@@ -12,8 +12,8 @@ declare global {
       onLanded: (cb: () => void) => void
       /** 0 쉬기, 1 걷기, 2 종종걸음 */
       onWalk: (cb: (gait: number) => void) => void
-      /** 누른 순간. 그 자리에 멈춰 손에 붙는다 */
-      grab: () => void
+      /** 누른 순간(창 안 위치). 그 자리에 멈춰 손에 붙는다 */
+      grab: (x: number, y: number) => void
       /** 끌지 않고 뗌 */
       release: () => void
       /** 커서를 따라 옮기기 */
@@ -123,6 +123,8 @@ export function Pet() {
       const t = new Date()
       const today = d.recs.find((r) => r.date === dayKey(t))
       if (today?.out !== undefined) return say('오늘은 이미 퇴근했어!')
+      // 단축키를 길게 누르면 신호가 여러 번 온다 — 출근하자마자 퇴근이 찍히지 않게
+      if (today?.in === minuteOf(t)) return say('방금 출근했어!')
       const kind = today?.in === undefined ? 'in' : 'out'
       update({ ...d, recs: punched(d.recs, kind, t) })
       notify(kind === 'in' ? '출근 기록했어요' : '퇴근 기록했어요')
@@ -153,25 +155,23 @@ export function Pet() {
   if (w > 0) info.push(done ? `오늘 ${leftText(w)} 근무했어` : `${leftText(w)}째 근무 중`)
   if (w > 0 && data.salary) info.push(`${done ? '오늘' : '지금까지'} ${won(earnedToday(data.salary, todayRec, now))} 벌었어`)
   const todo = data.todo?.date === dayKey(now) ? data.todo.text : undefined
-  if (done && todo) info.push(`오늘 할 일: ${todo}`)
+  // 말풍선은 창 너비(240px)를 넘으면 잘린다
+  const shortTodo = todo && [...todo].length > 12 ? `${[...todo].slice(0, 12).join('')}…` : todo
+  if (done && todo) info.push(`오늘 할 일: ${shortTodo}`)
   const alarm = data.noAlarm ? undefined : alarmLine(s.phase, s.left, now)
   const focusLine = focus && `${focus.rest ? '쉬는 중' : '집중 중'} ${Math.ceil((focus.until - now.getTime()) / 60000)}분 남음`
   const lunch = (s.phase === 'working' || s.phase === 'overtime') && lunchNow(data.lunch, data.lunchToday, now)
   const lunchLine = lunch ? `점심시간! ${fmt(lunch.to)}까지 맛있게 먹어` : undefined
   const main = alarm ?? focusLine ?? lunchLine ?? secretLine(now) ?? info[Math.floor(now.getTime() / 6000) % info.length]
 
-  // 점심 시작·끝 알림. 점심 중에 켜면 알리지 않는다
+  // 같은 알림은 그 1분 동안 한 번만. 점심 시작·끝이 정각과 겹치면 점심만 알린다. 점심 중에 켜면 점심은 알리지 않는다
   const prevLunch = useRef(!!lunch)
   useEffect(() => {
-    if (prevLunch.current === !!lunch) return
+    const turned = prevLunch.current !== !!lunch
     prevLunch.current = !!lunch
-    if (!data.noAlarm && s.phase !== 'done') notify(lunch ? '점심시간이야! 맛있게 먹어' : '점심 끝! 오후도 힘내자')
-  }, [!!lunch])
-
-  // 같은 알림은 그 1분 동안 한 번만
-  useEffect(() => {
-    if (alarm) notify(alarm)
-  }, [alarm])
+    if (turned && !data.noAlarm && s.phase !== 'done') notify(lunch ? '점심시간이야! 맛있게 먹어' : '점심 끝! 오후도 힘내자')
+    else if (alarm) notify(alarm)
+  }, [!!lunch, alarm])
 
   useEffect(() => window.pet?.nag(s.phase === 'overtime' && !data.noNag), [s.phase, data.noNag])
   useEffect(() => window.pet?.size(data.petSize ?? 1), [data.petSize])
@@ -186,7 +186,7 @@ export function Pet() {
     if (todo) notify(`퇴근! 오늘 할 일: ${todo}`)
     if (now.getDay() !== 5) {
       if (todo) {
-        setLine(`퇴근! 이제 ${todo}`)
+        setLine(`퇴근! 이제 ${shortTodo}`)
         settle(5000)
       }
       return
@@ -265,7 +265,7 @@ export function Pet() {
     if (e.button !== 0) return
     clearTimeout(dblTimer.current)
     e.currentTarget.setPointerCapture(e.pointerId)
-    window.pet?.grab()
+    window.pet?.grab(e.clientX, e.clientY)
     press.current = { x: e.screenX, y: e.screenY, moved: false }
     trail.current = [{ t: e.timeStamp, x: e.screenX, y: e.screenY }]
     // 3초 동안 꾹 누르고 있으면 낮잠(이미 자고 있으면 누르기로 깨운다)

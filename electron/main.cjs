@@ -183,14 +183,13 @@ ipcMain.on('pet:hover', (_e, on) => {
 })
 
 // 누른 순간: 걷기도 떨어지기도 멈추고 손에 붙는다
-ipcMain.on('pet:grab', () => {
-  if (!pet || pet.isDestroyed()) return
+// x, y 는 누른 순간 커서의 창 안 위치. 여기서 커서를 다시 재면 PC 가 느릴 때 그 사이 움직인 만큼 벌어진다
+ipcMain.on('pet:grab', (_e, x, y) => {
+  if (!pet || pet.isDestroyed() || !Number.isFinite(x) || !Number.isFinite(y)) return
   clearInterval(fall)
   falling = false
   held = true
-  const c = screen.getCursorScreenPoint()
-  const [x, y] = pet.getPosition()
-  grip = { x: c.x - x, y: c.y - y }
+  grip = { x: Math.round(x), y: Math.round(y) }
 })
 
 // 끌지 않고 손을 뗌. 떨어지던 걸 눌렀으면 마저 떨어진다
@@ -226,6 +225,7 @@ function drop(vx0, vy0) {
   held = false
   falling = true
   fall = setInterval(() => {
+    if (pet.isDestroyed()) return clearInterval(fall) // 떨어지는 중에 앱이 꺼졌다
     const area = screen.getDisplayMatching(pet.getBounds()).workArea
     const floor = area.y + area.height - PET_H
     const right = area.x + area.width - PET_W

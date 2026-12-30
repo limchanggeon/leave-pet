@@ -1,4 +1,4 @@
-import { type Rec, average, dayKey, earnedToday, perSecond, won, workedMin, fmt, leftText, LEARN_DAYS, lunchNow, minuteOf, parse, punched, status } from './core'
+import { type Rec, average, dayKey, earnedToday, perSecond, won, workedMin, fmt, leftText, LEARN_DAYS, lunchNow, parse, punched, status, toggledLunch } from './core'
 import { useData } from './store'
 import { Character } from './Character'
 import { BUILTIN, CUSTOM_ID, lookOf, shrinkImage } from './characters'
@@ -23,15 +23,10 @@ export function Dashboard() {
   const punch = (kind: 'in' | 'out') => update({ ...data, recs: punched(recs, kind, now) })
   const lunch = lunchNow(data.lunch, data.lunchToday, now)
   const working = today?.in !== undefined && today.out === undefined
-  // 점심 버튼: 점심 중이면 지금 끝내고, 아니면 지금부터 정해둔 점심 길이만큼
-  const toggleLunch = () => {
-    const m = minuteOf(now)
-    update({ ...data, lunchToday: { date: key, ...(lunch ? { from: lunch.from, to: m } : { from: m, to: m + data.lunch.to - data.lunch.from }) } })
-  }
+  const toggleLunch = () => update({ ...data, lunchToday: toggledLunch(data.lunch, data.lunchToday, now) })
   const setLunch = (kind: 'from' | 'to', v: string) => {
     const m = parse(v)
-    const next = m === null ? null : { ...data.lunch, [kind]: m }
-    if (next && next.from < next.to) update({ ...data, lunch: next })
+    if (m !== null) update({ ...data, lunch: { ...data.lunch, [kind]: m } })
   }
   // 기록 고치기: 버튼을 제때 못 눌렀으면 시각을 직접 넣는다. 비우면 그 칸을 지운다
   const editRec = (date: string, kind: 'in' | 'out', v: string) => {
@@ -168,6 +163,7 @@ export function Dashboard() {
             <input type="time" value={fmt(data.lunch.to)} onChange={(e) => setLunch('to', e.target.value)} />
           </label>
         </div>
+        {data.lunch.from >= data.lunch.to && <p className="hint is-error">점심 끝이 시작보다 늦어야 해요. 지금은 정해둔 점심이 없는 것으로 봐요.</p>}
         <p className="hint">점심은 매일 이 시간이에요. 다른 때 먹으면 점심 버튼을 누르세요. 지금부터 같은 길이만큼 점심이고, 일찍 끝나면 한 번 더 누르면 돼요.</p>
         <p className="hint">기록이 {LEARN_DAYS}일 이상 쌓이면 최근 평균 퇴근 시각을 기준으로 남은 시간을 알려줘요.</p>
       </section>
@@ -282,7 +278,7 @@ export function Dashboard() {
             <li key={r.date}>
               <span>
                 {r.date === key ? '오늘' : r.date}
-                {r.in !== undefined && r.out !== undefined && <small className="log__dur">{leftText(r.out - r.in)}</small>}
+                {r.in !== undefined && r.out !== undefined && <small className="log__dur">{r.out < r.in ? '퇴근이 출근보다 빨라요' : leftText(r.out - r.in)}</small>}
               </span>
               <span className="log__times">
                 <input type="time" aria-label={`${r.date} 출근 시각`} value={r.in !== undefined ? fmt(r.in) : ''} onChange={(e) => editRec(r.date, 'in', e.target.value)} />

@@ -292,6 +292,11 @@ button:disabled { cursor: default; opacity: 0.4; }
 .board__lunch { margin: 14px 0 0; padding: 10px 14px; border-radius: 14px; background: #fff6d8; color: var(--ink); font-weight: 700; }
 .board__btns .is-lunch { background: #ffb547; box-shadow: 0 6px 14px rgba(255, 181, 71, 0.45); }
 @media (prefers-color-scheme: dark) {
+  /* 시계 아이콘·스크롤바 같은 기본 부품도 어둡게 */
+  :root:not(.is-pet) { color-scheme: dark; }
   :root:not(.is-pet) .board__lunch { background: #3a3322; }
 }
 .row + .row { margin-top: 12px; }
+/* 좁은 휴대폰: 버튼 글자가 세로로 쪼개지지 않게, 기록 줄은 넘치면 다음 줄로 */
+.board__btns button { padding: 16px 4px; word-break: keep-all; }
+.log li { flex-wrap: wrap; gap: 4px 8px; }

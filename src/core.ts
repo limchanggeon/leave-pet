@@ -77,6 +77,16 @@ export function lunchNow(lunch: Lunch, today: (Lunch & { date: string }) | undef
   return m >= l.from && m < l.to ? l : null
 }
 
+/** 점심 버튼을 누른 뒤의 오늘 점심: 점심 중이면 지금 끝내고, 아니면 지금부터 정해둔 점심 길이만큼 */
+export function toggledLunch(lunch: Lunch, today: (Lunch & { date: string }) | undefined, now: Date): (Lunch & { date: string }) | undefined {
+  const m = minuteOf(now)
+  const cur = lunchNow(lunch, today, now)
+  if (!cur) return { date: dayKey(now), from: m, to: m + (lunch.to > lunch.from ? lunch.to - lunch.from : 60) }
+  // 5분 안에 끝내면 잘못 누른 것 — 정해둔 점심이 아직 남아 있게 없던 일로 한다
+  if (cur === today && m - cur.from < 5 && !lunchNow(lunch, undefined, now)) return undefined
+  return { date: dayKey(now), from: cur.from, to: m }
+}
+
 export type Phase ='before' | 'working' | 'overtime' | 'done'
 
 /** 펫과 대시보드가 같은 말을 하도록 상태를 한 곳에서 정한다 */

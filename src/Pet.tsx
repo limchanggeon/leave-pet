@@ -12,7 +12,12 @@ declare global {
       onLanded: (cb: () => void) => void
       /** 0 쉬기, 1 걷기, 2 종종걸음 */
       onWalk: (cb: (gait: number) => void) => void
-      drag: (dx: number, dy: number) => void
+      /** 누른 순간. 그 자리에 멈춰 손에 붙는다 */
+      grab: () => void
+      /** 끌지 않고 뗌 */
+      release: () => void
+      /** 커서를 따라 옮기기 */
+      drag: () => void
       /** 놓기. 세게 던졌으면 그 속도(16ms 당 px) */
       drop: (vx?: number, vy?: number) => void
       nap: (on: boolean) => void
@@ -256,8 +261,11 @@ export function Pet() {
   }
 
   const onDown = (e: React.PointerEvent) => {
+    // 오른쪽 클릭은 메뉴만. 메뉴가 뜨면 손 뗀 신호가 안 와서 잡힌 채로 남는다
+    if (e.button !== 0) return
     clearTimeout(dblTimer.current)
     e.currentTarget.setPointerCapture(e.pointerId)
+    window.pet?.grab()
     press.current = { x: e.screenX, y: e.screenY, moved: false }
     trail.current = [{ t: e.timeStamp, x: e.screenX, y: e.screenY }]
     // 3초 동안 꾹 누르고 있으면 낮잠(이미 자고 있으면 누르기로 깨운다)
@@ -273,6 +281,7 @@ export function Pet() {
   const onMove = (e: React.PointerEvent) => {
     const p = press.current
     if (!p) return
+    if (!(e.buttons & 1)) return onUp() // 손 뗀 신호를 놓쳤다
     const dx = e.screenX - p.x
     const dy = e.screenY - p.y
     if (!p.moved && Math.hypot(dx, dy) < 4) return
@@ -300,7 +309,7 @@ export function Pet() {
     }
     p.x = e.screenX
     p.y = e.screenY
-    window.pet?.drag(dx, dy)
+    window.pet?.drag()
   }
   const onUp = () => {
     const p = press.current
@@ -313,7 +322,8 @@ export function Pet() {
       const recent = trail.current.filter((q) => performance.now() - q.t < 100)
       const a = recent[0]
       const b = recent[recent.length - 1]
-      const dt = a && b ? Math.max(1, b.t - a.t) : 1
+      // 한 프레임(16ms)보다 짧게 재면 손끝이 살짝 떨린 것도 세게 던진 걸로 보인다
+      const dt = a && b ? Math.max(16, b.t - a.t) : 16
       const vx = a && b ? ((b.x - a.x) / dt) * 16 : 0
       const vy = a && b ? ((b.y - a.y) / dt) * 16 : 0
       thrown.current = Math.hypot(vx, vy) > 25
@@ -322,6 +332,7 @@ export function Pet() {
       else land()
       return
     }
+    window.pet?.release()
     if (napJustStarted.current) return void (napJustStarted.current = false)
     if (nap) {
       setNap(false)

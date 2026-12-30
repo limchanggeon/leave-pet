@@ -7,6 +7,10 @@ const path = require('node:path')
 // --user-data-dir 를 주면(테스트) 그쪽을 쓴다
 if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), '퇴근펫'))
 
+// 한 번만 켠다. 켜진 채로 바로가기를 또 누르면 펫이 둘이 되고 설정도 한쪽만 바뀐다 — 대신 켜져 있는 쪽의 대시보드를 연다
+if (!app.requestSingleInstanceLock()) app.exit()
+app.on('second-instance', () => openDashboard())
+
 const DEV = process.env.VITE_DEV_URL // 'npm run dev' 와 함께 띄울 때만
 const BASE_W = 240
 const BASE_H = 150
@@ -18,10 +22,17 @@ let dash = null
 /** 잡혀 있거나 떨어지는 중에는 돌아다니지 않는다 */
 let held = false
 let falling = false
+/** 떨어지는 중인 타이머. 다시 잡으면 멈춘다 */
+let fall = 0
+/** 잡은 순간 커서가 창의 어디에 있었나. 끄는 동안 이 자리를 지킨다 */
+let grip = { x: 0, y: 0 }
 /** 길게 눌러 재우면 깰 때까지 제자리에 있는다 */
 let napping = false
 /** 야근 중이면 화면 가운데로 와서 떼쓴다 */
 let nagging = false
+
+/** 펫 창 옮기기. 윈도우 화면 배율(125% 등)에선 위치만 바꾸면 창 크기가 조금씩 달라질 수 있어 크기도 함께 정한다 */
+const place = (x, y) => pet.setBounds({ x, y, width: PET_W, height: PET_H })
 
 function load(win, hash) {
   if (DEV) win.loadURL(`${DEV}#${hash}`)
@@ -29,7 +40,10 @@ function load(win, hash) {
 }
 
 function openDashboard() {
-  if (dash && !dash.isDestroyed()) return dash.show(), dash.focus()
+  if (dash && !dash.isDestroyed()) {
+    if (dash.isMinimized()) dash.restore()
+    return dash.show(), dash.focus()
+  }
   dash = new BrowserWindow({
     width: 520, height: 820, title: '퇴근펫', backgroundColor: '#111820', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs') },
@@ -86,8 +100,9 @@ function wander() {
     const max = area.x + area.width - PET_W
     // 쉬는 중에도 늘 화면 안·바닥에 있게: 모니터를 빼거나 해상도·독 크기가 바뀌면 안으로 돌아온다
     const cx = Math.min(Math.max(x, min), max)
-    if (cx !== x || py !== y) {
-      pet.setPosition(Math.round(cx), y)
+    // 1px 차이는 화면 배율 때문에 생기는 반올림이라 둔다
+    if (cx !== x || Math.abs(py - y) > 1) {
+      place(Math.round(cx), y)
       fx = cx
       if (trip) trip.target = Math.min(Math.max(trip.target, min), max)
     }
@@ -121,7 +136,7 @@ function wander() {
       pet.webContents.send('pet:dir', dir)
     }
     fx += step
-    pet.setPosition(Math.round(fx), y)
+    place(Math.round(fx), y)
   }, 40)
 }
 
@@ -167,22 +182,42 @@ ipcMain.on('pet:hover', (_e, on) => {
   if (pet && !pet.isDestroyed() && !held) pet.setIgnoreMouseEvents(!on, { forward: true })
 })
 
-// 잡아서 끌기: 화면이 보낸 이동량만큼 창을 옮긴다
-ipcMain.on('pet:drag', (_e, dx, dy) => {
+// 누른 순간: 걷기도 떨어지기도 멈추고 손에 붙는다
+ipcMain.on('pet:grab', () => {
   if (!pet || pet.isDestroyed()) return
+  clearInterval(fall)
+  falling = false
   held = true
+  const c = screen.getCursorScreenPoint()
   const [x, y] = pet.getPosition()
+  grip = { x: c.x - x, y: c.y - y }
+})
+
+// 끌지 않고 손을 뗌. 떨어지던 걸 눌렀으면 마저 떨어진다
+ipcMain.on('pet:release', () => {
+  held = false
+  if (!pet || pet.isDestroyed()) return
+  const area = screen.getDisplayMatching(pet.getBounds()).workArea
+  if (pet.getPosition()[1] < area.y + area.height - PET_H - 1) drop(0, 0)
+})
+
+// 잡아서 끌기: 커서를 그대로 따라간다. 이동량을 더해 가면 화면 끝에서 막힌 만큼 커서와 벌어진다
+ipcMain.on('pet:drag', () => {
+  if (!held || !pet || pet.isDestroyed()) return
+  const c = screen.getCursorScreenPoint()
   // 끌어도 화면(가장 가까운 모니터) 밖으로는 못 나간다. 모니터 사이로는 옮길 수 있다
-  const nx = Math.round(x + dx)
-  const ny = Math.round(y + dy)
+  const nx = c.x - grip.x
+  const ny = c.y - grip.y
   const b = screen.getDisplayNearestPoint({ x: nx + PET_W / 2, y: ny + PET_H / 2 }).bounds
-  pet.setPosition(Math.min(Math.max(nx, b.x), b.x + b.width - PET_W), Math.min(Math.max(ny, b.y), b.y + b.height - PET_H))
+  place(Math.min(Math.max(nx, b.x), b.x + b.width - PET_W), Math.min(Math.max(ny, b.y), b.y + b.height - PET_H))
 })
 
 // 놓으면 바닥(작업 영역 아래)까지 떨어지고, 닿으면 화면에 착지를 알린다.
 // 세게 던졌으면(vx, vy: 놓는 순간 속도, 16ms 당 px) 날아가서 벽에 튕기고 바닥에서 통통 튄다
-ipcMain.on('pet:drop', (_e, vx0, vy0) => {
+ipcMain.on('pet:drop', (_e, vx, vy) => drop(vx, vy))
+function drop(vx0, vy0) {
   if (!pet || pet.isDestroyed()) return
+  clearInterval(fall)
   const speed = (n) => (Number.isFinite(n) ? Math.max(-60, Math.min(60, n)) : 0)
   let vx = speed(vx0)
   let v = speed(vy0)
@@ -190,7 +225,7 @@ ipcMain.on('pet:drop', (_e, vx0, vy0) => {
   let bounces = 0
   held = false
   falling = true
-  const fall = setInterval(() => {
+  fall = setInterval(() => {
     const area = screen.getDisplayMatching(pet.getBounds()).workArea
     const floor = area.y + area.height - PET_H
     const right = area.x + area.width - PET_W
@@ -203,7 +238,7 @@ ipcMain.on('pet:drop', (_e, vx0, vy0) => {
     }
     let ny = Math.min(floor, y + v)
     if (ny < area.y) (ny = area.y), (v = 0)
-    pet.setPosition(Math.round(nx), Math.round(ny))
+    place(Math.round(nx), Math.round(ny))
     if (ny < floor) return
     if (thrown && v > 8 && bounces < 3) {
       v = -v * 0.45
@@ -215,7 +250,7 @@ ipcMain.on('pet:drop', (_e, vx0, vy0) => {
     falling = false
     pet.webContents.send('pet:landed')
   }, 16)
-})
+}
 
 app.whenReady().then(() => {
   // 윈도우는 설치 바로가기와 같은 앱 ID 가 있어야 알림이 뜬다(package.json build.appId)
